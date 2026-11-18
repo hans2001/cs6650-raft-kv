@@ -1,5 +1,7 @@
 # RaftQueue — dev notes
 
+> Full step-by-step module spec (steps 1–6, interfaces + done criteria): `SPEC.md`.
+
 ## Layout
 | File | What | Status |
 |---|---|---|

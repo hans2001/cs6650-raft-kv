@@ -1,6 +1,7 @@
 #include "RaftNode.h"
 
 #include <thread>
+using namespace std;
 
 const char *RoleName(int role) {
     switch (role) {
@@ -103,15 +104,22 @@ RequestVoteReply RaftNode::HandleRequestVote(const RequestVoteArgs &args) {
     std::lock_guard<std::mutex> lock(mu);
     RequestVoteReply reply;
     // TODO(Hans):
-    //  1. args.term > current_term  -> BecomeFollower(args.term) (step down, clear vote)
-    //  2. args.term < current_term  -> reply false
-    //  3. grant iff (voted_for == -1 || voted_for == args.candidate_id)
-    //     AND candidate's log is at least as up-to-date as ours
-    //     (compare last log TERM first, then last log INDEX — §5.4.1)
-    //  4. if granted: voted_for = candidate, ResetElectionTimer()
-    //     (reset ONLY when granting, not on every RequestVote)
+    if (args.term > current_term) { 
+        BecomeFollower(args.term);
+    }
+    
     reply.term = current_term;
-    reply.vote_granted = false;
+    if (args.term < current_term) {
+        return reply;
+    }
+    
+    const bool log_ok = args.last_log_term > LastLogTerm() || ((args.last_log_term == LastLogTerm()) && (args.last_log_index >= LastLogIndex()));
+    if ((voted_for == -1 || voted_for == args.candidate_id) && log_ok) {
+        reply.vote_granted = true;
+        voted_for  = args.candidate_id;
+        events->Log("granted_vote", "\"term\":" + std::to_string(current_term) + ",\"candidate\":" + std::to_string(args.candidate_id));
+        ResetElectionTimer();
+    }
     return reply;
 }
 
@@ -119,26 +127,37 @@ AppendEntriesReply RaftNode::HandleAppendEntries(const AppendEntriesArgs &args) 
     std::lock_guard<std::mutex> lock(mu);
     AppendEntriesReply reply;
     // TODO(Hans) — election part only for E1 (log matching comes with E2):
-    //  1. args.term < current_term -> reply false (stale leader)
+    if (args.term < current_term) { 
+        reply.term = current_term;
+        return reply;
+    } 
     //  2. otherwise this is the legitimate leader for args.term:
-    //     if args.term > current_term, or we are a CANDIDATE -> BecomeFollower(args.term)
-    //     leader_id = args.leader_id; ResetElectionTimer()
-    //  3. reply success (for now; prevLogIndex/prevLogTerm check in E2)
+    if (args.term > current_term || role == CANDIDATE) {
+        BecomeFollower(args.term);
+    }
+    reply.success = true;
     reply.term = current_term;
-    reply.success = false;
+    leader_id = args.leader_id;
+    ResetElectionTimer();
     return reply;
 }
 
 void RaftNode::BecomeFollower(int term) {
-    // TODO(Hans): role = FOLLOWER; if term > current_term then
-    //   current_term = term, voted_for = -1. Log "became_follower".
-    (void)term;
+    role = FOLLOWER;
+    if (term > current_term) {
+        current_term = term;
+        voted_for = -1;
+    }
+    events->Log("became_follower", "\"term\":" + std::to_string(current_term));
 }
 
 void RaftNode::BecomeLeader() {
-    // TODO(Hans): role = LEADER; leader_id = id;
-    //   next_index = all LastLogIndex()+1, match_index = all 0;
-    //   next_heartbeat = Clock::now() (send a heartbeat right away). Log "became_leader".
+    leader_id = id;
+    role = LEADER;
+    next_index.assign(peers.size(), LastLogIndex() + 1);
+    match_index.assign(peers.size(), 0);
+    next_heartbeat = Clock::now();   // TimerLoop sends the first heartbeat within 10 ms
+    events->Log("became_leader", "\"term\":" + std::to_string(current_term));
 }
 
 void RaftNode::StartElection() {
@@ -159,11 +178,28 @@ void RaftNode::StartElection() {
 }
 
 void RaftNode::SendHeartbeats() {
-    // TODO(Hans):
-    //  Under the lock: if role != LEADER return; build AppendEntriesArgs with
-    //    term = current_term, leader_id = id, empty entries,
-    //    prev_log_index = LastLogIndex(), prev_log_term = LastLogTerm(),
-    //    leader_commit = commit_index.
-    //  Without the lock: one std::thread per peer -> CallAppendEntries(...)
-    //  On reply (re-lock): reply.term > current_term -> BecomeFollower(reply.term)
+    AppendEntriesArgs args;
+    {
+        std::lock_guard<std::mutex> lock(mu);
+        if (role != LEADER) {
+            return;
+        }
+        args.term = current_term;
+        args.leader_id = id;
+        args.prev_log_index = LastLogIndex();
+        args.prev_log_term = LastLogTerm();
+        args.leader_commit = commit_index;
+    }
+
+    for (size_t i = 0; i < peers.size(); i++) {
+        std::thread([this, i, args]() {
+            AppendEntriesReply reply;
+            if (!CallAppendEntries(*peers[i], args, reply)) return;   // peer down
+
+            std::lock_guard<std::mutex> lock(mu);
+            if (reply.term > current_term) {
+                BecomeFollower(reply.term);
+            }
+        }).detach();
+    }
 }
