@@ -1,0 +1,452 @@
+<!doctype html><html><head><meta charset='utf-8'><title>CS6650 Project Plan Report</title><style>
+@page { size: Letter; margin: 0.7in 0.75in; }
+body { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.38; color: #111; }
+h1 { font-size: 17pt; margin: 0 0 8px; }
+h2 { font-size: 13pt; margin: 16px 0 6px; border-bottom: 1px solid #ccc; padding-bottom: 2px; }
+ul { margin: 4px 0 6px; padding-left: 20px; } li { margin: 2px 0; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 9.5pt; page-break-inside: auto; }
+th, td { border: 1px solid #999; padding: 3px 6px; vertical-align: top; text-align: left; }
+th { background: #eee; } tr { page-break-inside: avoid; }
+code { font-family: Consolas, monospace; font-size: 9.2pt; background: #f3f3f3; padding: 0 2px; }
+figure { margin: 10px 0; page-break-inside: avoid; text-align: center; }
+figure svg { width: 100%; height: auto; }
+figcaption { font-size: 9.5pt; color: #333; margin-top: 4px; text-align: left; }
+p { margin: 5px 0; }
+</style></head><body><h1>CS6650 Project Plan Report — Raft-Backed Fault-Tolerant Job Scheduler</h1>
+<ul>
+<li><strong>Project title:</strong> RaftQueue: a fault-tolerant job scheduler for evaluation workloads, built on Raft</li>
+<li><strong>Team member:</strong> Chak Sing Ho (solo)</li>
+<li><strong>Team #:</strong> Project team 3</li>
+</ul>
+<h2>1. Overview</h2>
+<p><strong>Why this project.</strong> During my internship at TikTok, I built an evaluation flywheel for an agent harness: worker lanes took evaluation jobs under leases, and fencing handled workers that crashed. It ran on a single machine, and RAM limited how many lanes we could run: each lane compiles TypeScript, runs static analysis and linting, and builds and exports an Effect House project, and all of these use a lot of memory. Under memory pressure, lanes became slow or crashed, and a slow lane could look dead even though it was still working. Spreading the lanes over several machines would relieve the memory limit, but then the job state must stay consistent across machines when nodes or workers crash or stall, which is the problem this project builds a solution for.</p>
+<ul>
+<li>Evaluation and batch-inference platforms (e.g., running thousands of LLM-agent eval tasks) all solve the same distributed problem: <strong>hand many tasks to many workers that can crash, and record every result exactly once</strong>.</li>
+<li>This project builds such a scheduler in two layers:<ol>
+<li><strong>Raft-replicated key-value store</strong> — the scheduler's state survives node crashes, and a new leader is elected automatically (PA3's primary-backup had a fixed primary).</li>
+<li><strong>Job layer on top of Raft</strong> — workers lease jobs, renew leases with heartbeats, and report results; jobs from crashed workers are reassigned when their lease expires.</li>
+</ol>
+</li>
+<li>Jobs are <strong>simulated eval tasks</strong> (run for a random duration, return a score). No real model or GPU is used; the focus is the distributed system.</li>
+<li>Written in C++, reusing the PA2/PA3 socket, marshalling and threading code; everything runs and is evaluated on the Khoury Linux cluster.</li>
+</ul>
+<h2>2. Goals</h2>
+<p><strong>Layer 1 — Raft KV (must have)</strong></p>
+<ul>
+<li>G1. Leader election: terms, <code>RequestVote</code>, randomized election timeouts, heartbeats; at most one leader per term.</li>
+<li>G2. Log replication: <code>AppendEntries</code>, majority commit, repair of lagging/conflicting follower logs, apply committed entries in order.</li>
+<li>G3. KV service: <code>Put</code> / <code>Get</code> through the leader; followers reply <code>NOT_LEADER</code> with a leader hint and the client retries.</li>
+<li>G4. Fault tolerance: with 2f+1 nodes, keeps working with up to f crashed nodes; no acknowledged write is lost.</li>
+</ul>
+<p><strong>Layer 2 — Job scheduler (must have)</strong></p>
+<ul>
+<li>G5. <code>Submit(job)</code>, <code>Lease(worker_id) → job</code>, <code>Heartbeat(worker_id, job_id)</code>, <code>Complete(job_id, result)</code>; every operation is a command in the Raft log.</li>
+<li>G6. Lease expiry: a job whose lease is not renewed in time goes back to the pending queue and is given to another worker.</li>
+<li>G7. Exactly-once results: a job's result is recorded once, even if two workers finish it (old lease holder after expiry) or a worker retries <code>Complete</code> after a lost reply.</li>
+</ul>
+<p><strong>Stretch:</strong> S1. Persistence (<code>currentTerm</code>, <code>votedFor</code>, log on disk with <code>fsync</code>) so all nodes can crash and restart.</p>
+<p><strong>Fallback:</strong> if Layer 1 is not stable by Nov 22, Layer 2 is cut and the project ships as a Raft KV store.</p>
+<p><strong>Non-goals:</strong> real LLM inference / GPUs, log compaction / snapshots, membership changes, Byzantine faults, job priorities or dependencies.</p>
+<h2>3. Assumptions</h2>
+<ul>
+<li><strong>Failures:</strong> crash-stop for Raft nodes and workers (crash-recovery with S1). No Byzantine behavior. At most f of 2f+1 Raft nodes fail at the same time; any number of workers may fail.</li>
+<li><strong>Network:</strong> asynchronous; messages may be delayed or lost (connection drops). No corruption.</li>
+<li><strong>Clocks:</strong> not synchronized. Lease expiry is decided only by the Raft leader's clock, so no cross-machine clock comparison is needed; a slow worker may still finish after expiry, which G7 handles.</li>
+<li><strong>Membership:</strong> static Raft cluster from a config file (<code>id host port</code> per line); workers can join at any time.</li>
+<li><strong>Users:</strong> clients and workers are trusted processes inside the cluster (no authentication or access control); one operator runs the experiments.</li>
+<li><strong>Workload:</strong> jobs are small (id, duration parameter, payload); results are a small score. Closed-loop clients submit jobs; 1–16 workers pull them.</li>
+</ul>
+<h2>4. Design</h2>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 530" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="960" height="530" fill="#fff"/>
+
+  <!-- clients & workers -->
+  <rect x="20" y="70" width="180" height="80" rx="8" fill="#eef3fb" stroke="#335"/>
+  <text x="110" y="100" text-anchor="middle" font-weight="bold">Clients</text>
+  <text x="110" y="118" text-anchor="middle" font-size="12">(ClientMain)</text>
+  <text x="110" y="138" text-anchor="middle" font-size="12">Submit · Put · Get</text>
+
+  <rect x="20" y="215" width="180" height="95" rx="8" fill="#eef3fb" stroke="#335"/>
+  <text x="110" y="245" text-anchor="middle" font-weight="bold">Workers ×1–16</text>
+  <text x="110" y="263" text-anchor="middle" font-size="12">(WorkerMain)</text>
+  <text x="110" y="283" text-anchor="middle" font-size="12">Lease · Heartbeat</text>
+  <text x="110" y="299" text-anchor="middle" font-size="12">Complete</text>
+
+  <text x="20" y="345" font-size="11" fill="#555">A follower replies NOT_LEADER +</text>
+  <text x="20" y="360" font-size="11" fill="#555">leader hint; the caller retries</text>
+  <text x="20" y="375" font-size="11" fill="#555">at the hinted leader.</text>
+
+  <line x1="200" y1="110" x2="268" y2="110" stroke="#333" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="200" y1="262" x2="268" y2="262" stroke="#333" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="234" y="102" text-anchor="middle" font-size="11">TCP</text>
+  <text x="234" y="254" text-anchor="middle" font-size="11">TCP</text>
+
+  <!-- cluster -->
+  <rect x="250" y="20" width="690" height="390" rx="10" fill="none" stroke="#666" stroke-dasharray="6 4"/>
+  <text x="595" y="40" text-anchor="middle" font-size="12" fill="#444">Raft cluster: 3 or 5 nodes, one per Khoury Linux machine</text>
+
+  <!-- leader -->
+  <rect x="270" y="52" width="290" height="345" rx="8" fill="#fff7e6" stroke="#a60"/>
+  <text x="415" y="74" text-anchor="middle" font-weight="bold">Node 1 — Leader</text>
+  <g font-size="12" text-anchor="middle">
+    <rect x="285" y="86" width="260" height="36" rx="5" fill="#fff" stroke="#999"/>
+    <text x="415" y="109">Socket / Message (handler threads)</text>
+    <rect x="285" y="132" width="260" height="36" rx="5" fill="#fff" stroke="#999"/>
+    <text x="415" y="155">RaftNode: election, replication, commit</text>
+    <rect x="285" y="178" width="260" height="36" rx="5" fill="#fff" stroke="#999"/>
+    <text x="415" y="201">Raft log (+ Storage, fsync — S1)</text>
+    <rect x="285" y="224" width="260" height="36" rx="5" fill="#fff" stroke="#999"/>
+    <text x="415" y="247">Applier → StateMachine (KV + job table)</text>
+    <rect x="285" y="270" width="260" height="36" rx="5" fill="#fff" stroke="#999"/>
+    <text x="415" y="293">LeaseChecker → proposes EXPIRE</text>
+    <rect x="285" y="316" width="260" height="36" rx="5" fill="#fff" stroke="#999"/>
+    <text x="415" y="339">EventLog · Control (Status, DumpLog)</text>
+  </g>
+  <g stroke="#777" stroke-width="1.2" marker-end="url(#a)">
+    <line x1="415" y1="122" x2="415" y2="131"/>
+    <line x1="415" y1="168" x2="415" y2="177"/>
+    <line x1="415" y1="214" x2="415" y2="223"/>
+  </g>
+  <path d="M545,288 C575,288 575,196 546,196" fill="none" stroke="#777" stroke-width="1.2" marker-end="url(#a)"/>
+  <text x="415" y="380" text-anchor="middle" font-size="11" fill="#555">One mutex guards Raft state; no I/O while holding it</text>
+
+  <!-- followers -->
+  <g font-size="12" text-anchor="middle">
+    <rect x="680" y="58" width="245" height="150" rx="8" fill="#f2f8ef" stroke="#383"/>
+    <text x="802" y="80" font-weight="bold" font-size="13">Node 2 — Follower</text>
+    <rect x="695" y="92" width="215" height="30" rx="5" fill="#fff" stroke="#999"/>
+    <text x="802" y="112">RaftNode</text>
+    <rect x="695" y="130" width="215" height="30" rx="5" fill="#fff" stroke="#999"/>
+    <text x="802" y="150">Raft log</text>
+    <rect x="695" y="168" width="215" height="30" rx="5" fill="#fff" stroke="#999"/>
+    <text x="802" y="188">StateMachine (same state)</text>
+
+    <rect x="680" y="240" width="245" height="150" rx="8" fill="#f2f8ef" stroke="#383"/>
+    <text x="802" y="262" font-weight="bold" font-size="13">Node 3 — Follower</text>
+    <rect x="695" y="274" width="215" height="30" rx="5" fill="#fff" stroke="#999"/>
+    <text x="802" y="294">RaftNode</text>
+    <rect x="695" y="312" width="215" height="30" rx="5" fill="#fff" stroke="#999"/>
+    <text x="802" y="332">Raft log</text>
+    <rect x="695" y="350" width="215" height="30" rx="5" fill="#fff" stroke="#999"/>
+    <text x="802" y="370">StateMachine (same state)</text>
+  </g>
+
+  <!-- replication arrows -->
+  <line x1="560" y1="140" x2="678" y2="110" stroke="#333" stroke-width="1.6" marker-start="url(#a)" marker-end="url(#a)"/>
+  <line x1="560" y1="160" x2="678" y2="292" stroke="#333" stroke-width="1.6" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="618" y="82" text-anchor="middle" font-size="11">AppendEntries /</text>
+  <text x="618" y="95" text-anchor="middle" font-size="11">heartbeat via</text>
+  <text x="618" y="108" text-anchor="middle" font-size="11">PeerClient</text>
+  <text x="802" y="228" text-anchor="middle" font-size="11" fill="#555">RequestVote: any node, on election timeout</text>
+
+  <!-- scripts -->
+  <rect x="20" y="440" width="920" height="72" rx="8" fill="#f4f4f4" stroke="#555"/>
+  <text x="480" y="465" text-anchor="middle" font-weight="bold">scripts/ on the Khoury cluster</text>
+  <text x="480" y="485" text-anchor="middle" font-size="12">launch over ssh · fault injection: kill -9, partitions via blocked-peers list · watch.sh (live Status)</text>
+  <text x="480" y="502" text-anchor="middle" font-size="12">analyze.py: reads every process's EventLog + client history → correctness checks (E1–E10) and plots</text>
+  <line x1="595" y1="410" x2="595" y2="438" stroke="#333" stroke-width="1.4" stroke-dasharray="4 3" marker-start="url(#a)" marker-end="url(#a)"/>
+</svg>
+<figcaption>Figure 1. System architecture and module interaction (3-node example). Clients and workers talk only to the leader; every request becomes a Raft log entry that is replicated to a majority before the state machine applies it.</figcaption></figure>
+
+<p><strong>Raft node state</strong> (follows Figure 2 of the Raft paper)</p>
+<ul>
+<li>Persistent: <code>currentTerm</code>, <code>votedFor</code>, <code>log[]</code> (each entry = term + command).</li>
+<li>Volatile: <code>commitIndex</code>, <code>lastApplied</code>, role (follower / candidate / leader).</li>
+<li>Leader only: <code>nextIndex[]</code>, <code>matchIndex[]</code> per peer.</li>
+</ul>
+<p><strong>Raft RPCs</strong></p>
+<ul>
+<li><code>RequestVote(term, candidateId, lastLogIndex, lastLogTerm) → (term, voteGranted)</code> — one vote per term, only for a candidate whose log is at least as up to date.</li>
+<li><code>AppendEntries(term, leaderId, prevLogIndex, prevLogTerm, entries[], leaderCommit) → (term, success)</code> — also the heartbeat.</li>
+</ul>
+<p><strong>Replicated state machine</strong> (applied in log order on every node)</p>
+<ul>
+<li>KV map (Layer 1).</li>
+<li>Job table: <code>job_id → {state: PENDING | LEASED | DONE, worker_id, lease_expiry, result}</code> and a FIFO of pending jobs (Layer 2).</li>
+<li>Commands: <code>PUT</code>, <code>SUBMIT</code>, <code>LEASE</code>, <code>RENEW</code>, <code>EXPIRE</code>, <code>COMPLETE</code>.</li>
+</ul>
+<p><strong>Job flow</strong></p>
+<ol>
+<li>Client → leader: <code>Submit(job)</code> → <code>SUBMIT</code> committed → job is <code>PENDING</code>.</li>
+<li>Worker → leader: <code>Lease(worker_id)</code> → <code>LEASE</code> committed → job is <code>LEASED</code> with an expiry (e.g., now + 3 s).</li>
+<li>Worker sends <code>Heartbeat</code> every 1 s → <code>RENEW</code> extends the expiry.</li>
+<li>Leader's lease checker sees an expired lease → proposes <code>EXPIRE</code> → job is <code>PENDING</code> again.</li>
+<li>Worker → leader: <code>Complete(job_id, result)</code> → <code>COMPLETE</code> is applied only if the job is not already <code>DONE</code> (exactly-once, G7); a duplicate returns OK without changing state. I chose "first result wins" over fencing (rejecting any result from an expired lease): the jobs have no side effects, so a slow worker's late result is still valid and saves re-running the job. If jobs wrote to external systems, fencing would be the safer choice.</li>
+</ol>
+<!-- -->
+
+<ul>
+<li>Workers find the leader the same way clients do (<code>NOT_LEADER</code> + hint); after a leader change, leases keep their committed expiry, and the new leader resumes the lease checker.</li>
+<li>Reads (<code>Get</code>, job status) are also appended to the log (simplest linearizable read).</li>
+</ul>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="900" height="300" fill="#fff"/>
+
+  <!-- SUBMIT entry -->
+  <line x1="15" y1="150" x2="88" y2="150" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="50" y="140" text-anchor="middle" font-size="12">SUBMIT</text>
+
+  <!-- states -->
+  <rect x="90" y="120" width="150" height="60" rx="28" fill="#eef3fb" stroke="#335" stroke-width="1.5"/>
+  <text x="165" y="156" text-anchor="middle" font-weight="bold">PENDING</text>
+  <rect x="385" y="120" width="150" height="60" rx="28" fill="#fff7e6" stroke="#a60" stroke-width="1.5"/>
+  <text x="460" y="149" text-anchor="middle" font-weight="bold">LEASED</text>
+  <text x="460" y="166" text-anchor="middle" font-size="11">worker_id, lease_expiry</text>
+  <rect x="690" y="120" width="150" height="60" rx="28" fill="#f2f8ef" stroke="#383" stroke-width="1.5"/>
+  <text x="765" y="149" text-anchor="middle" font-weight="bold">DONE</text>
+  <text x="765" y="166" text-anchor="middle" font-size="11">result recorded once</text>
+
+  <!-- PENDING -> LEASED -->
+  <line x1="240" y1="135" x2="383" y2="135" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="312" y="126" text-anchor="middle" font-size="12">LEASE (worker asks)</text>
+
+  <!-- LEASED -> PENDING (expire) -->
+  <path d="M385,168 C330,215 295,215 242,168" fill="none" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="312" y="226" text-anchor="middle" font-size="12">EXPIRE (leader's LeaseChecker:</text>
+  <text x="312" y="242" text-anchor="middle" font-size="12">no heartbeat for 3 s)</text>
+
+  <!-- LEASED self loop RENEW -->
+  <path d="M435,120 C430,70 490,70 485,118" fill="none" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="460" y="60" text-anchor="middle" font-size="12">RENEW (heartbeat every 1 s)</text>
+
+  <!-- LEASED -> DONE -->
+  <line x1="535" y1="150" x2="688" y2="150" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="612" y="141" text-anchor="middle" font-size="12">COMPLETE</text>
+  <text x="612" y="168" text-anchor="middle" font-size="11">(first result wins)</text>
+
+  <!-- DONE self loop -->
+  <path d="M740,120 C735,70 795,70 790,118" fill="none" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="765" y="46" text-anchor="middle" font-size="12">duplicate / late COMPLETE:</text>
+  <text x="765" y="62" text-anchor="middle" font-size="12">reply OK, state unchanged</text>
+
+  <text x="450" y="280" text-anchor="middle" font-size="12" fill="#444">A late COMPLETE from a worker whose lease already expired is still accepted if the job is not DONE yet (G7: exactly one result).</text>
+</svg>
+<figcaption>Figure 2. Job lifecycle in the replicated job table. Each arrow is a Raft log command; a job changes state only after a majority commits that command.</figcaption></figure>
+
+<p><strong>Timing (initial values, tuned during evaluation):</strong> Raft heartbeat 50 ms; election timeout random in [150, 300] ms; job lease 3 s; worker heartbeat 1 s.</p>
+<p><strong>Threads</strong></p>
+<ul>
+<li>Listener + one handler thread per connection (reused from PA2/PA3).</li>
+<li>Timer thread: election timeout or Raft heartbeats.</li>
+<li>One replicator per peer on the leader.</li>
+<li>Applier thread: applies committed entries and wakes up waiting handlers.</li>
+<li>Lease checker (leader only).</li>
+<li>One mutex protects Raft state; no network I/O while holding it.</li>
+</ul>
+<p><strong>Fault injection:</strong> <code>kill -9</code> for nodes and workers; a per-node "blocked peers" list (set by a control command) that drops messages to simulate partitions without root access; a worker flag to drop its <code>Complete</code> reply (forces a retry).</p>
+<h2>5. Modules</h2>
+<p>Figure 1 shows how these modules interact at run time.</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Socket.*</code></td>
+<td>TCP connect/send/recv (reused from PA2)</td>
+</tr>
+<tr>
+<td><code>Message.*</code></td>
+<td>marshalling for Raft RPCs, client and worker requests/replies</td>
+</tr>
+<tr>
+<td><code>RaftNode.*</code></td>
+<td>Raft rules: election, replication, commit, step-down on higher term</td>
+</tr>
+<tr>
+<td><code>PeerClient.*</code></td>
+<td>outgoing connection to one peer, reconnect on failure</td>
+</tr>
+<tr>
+<td><code>StateMachine.*</code></td>
+<td>KV map + job table, <code>Apply(command)</code></td>
+</tr>
+<tr>
+<td><code>LeaseChecker.*</code></td>
+<td>leader-only thread that proposes <code>EXPIRE</code></td>
+</tr>
+<tr>
+<td><code>Storage.*</code> (S1)</td>
+<td>append-only log file + metadata file, <code>fsync</code> before replying</td>
+</tr>
+<tr>
+<td><code>EventLog.*</code></td>
+<td>one JSON line per event (timestamp, node, event, term, job id) on every process; source of all plots and correctness checks</td>
+</tr>
+<tr>
+<td><code>Control.*</code></td>
+<td><code>Status</code> (role, term, commitIndex, job counts) and <code>DumpLog</code> commands for monitoring, debugging and the demo</td>
+</tr>
+<tr>
+<td><code>ServerMain.cpp</code></td>
+<td>parse config, start threads</td>
+</tr>
+<tr>
+<td><code>ClientMain.cpp</code></td>
+<td>job submitter; records every operation (start, end, result) to a history file</td>
+</tr>
+<tr>
+<td><code>WorkerMain.cpp</code></td>
+<td>worker loop: lease → run simulated job → heartbeat → complete</td>
+</tr>
+<tr>
+<td><code>scripts/</code></td>
+<td>launch / kill / partition on the Khoury cluster, live status view (<code>watch.sh</code>), collect logs, Python analysis + plots</td>
+</tr>
+</tbody>
+</table>
+<h2>6. Evaluation plan</h2>
+<p>All experiments run on the Khoury Linux cluster: one Raft node per machine (3 or 5 machines), workers and clients on other machines, launched over ssh by <code>scripts/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Functionality</th>
+<th>Experiment</th>
+<th>Pass criterion / metric</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1</td>
+<td>Leader election (G1)</td>
+<td>Start 5 nodes; kill the leader 30 times</td>
+<td>A leader is elected every time; <strong>at most one leader per term</strong> (from node logs); failover time median / p99</td>
+</tr>
+<tr>
+<td>E2</td>
+<td>Replication + KV service (G2, G3)</td>
+<td>Put/Get workload sent to random nodes (followers must redirect), then compare committed logs</td>
+<td>Every request completes (followers reply <code>NOT_LEADER</code> + hint, ≤1 redirect while the leader is stable); every <code>Get</code> returns the latest acknowledged <code>Put</code>; committed log prefixes identical on all nodes (hash comparison)</td>
+</tr>
+<tr>
+<td>E3</td>
+<td>Log repair (G2)</td>
+<td>Partition the leader into a minority, send it writes, heal</td>
+<td>Uncommitted entries overwritten; old leader steps down and catches up</td>
+</tr>
+<tr>
+<td>E4</td>
+<td>Fault tolerance (G4)</td>
+<td>Workload while killing f nodes (incl. leader); then f+1</td>
+<td>f failures: 0 lost acknowledged writes. f+1: writes stop, resume when a majority is back</td>
+</tr>
+<tr>
+<td>E5</td>
+<td>Raft performance (G3)</td>
+<td>1–64 client threads, N = 3 vs 5</td>
+<td>Throughput (ops/s), latency median / p99</td>
+</tr>
+<tr>
+<td>E6</td>
+<td>Worker failure (G5, G6)</td>
+<td>1,000 jobs, 8 workers, kill a random worker every 5 s</td>
+<td>All 1,000 jobs reach <code>DONE</code>; time from worker crash to job reassignment</td>
+</tr>
+<tr>
+<td>E7</td>
+<td>Exactly-once (G7)</td>
+<td>Drop <code>Complete</code> replies; let expired workers finish late</td>
+<td>Every job has exactly one recorded result (0 duplicates, 0 missing)</td>
+</tr>
+<tr>
+<td>E8</td>
+<td>Scheduler leader failure (G5 + G1)</td>
+<td>Kill the Raft leader during E6's workload</td>
+<td>No job lost or duplicated; job throughput dip and recovery time</td>
+</tr>
+<tr>
+<td>E9</td>
+<td>Job throughput (G5)</td>
+<td>1 → 16 workers, fixed job duration</td>
+<td>Jobs/s vs number of workers; where the leader becomes the bottleneck</td>
+</tr>
+<tr>
+<td>E10</td>
+<td>Persistence (S1)</td>
+<td>Kill all nodes mid-workload, restart</td>
+<td>All committed KV writes (and jobs and results, if Layer 2 is built) still present</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Reproducibility on the Khoury Linux cluster</h2>
+<p>The final report and code will include line-by-line instructions, so these are planned from day one:</p>
+<ul>
+<li><code>README.md</code>: install and compile from scratch on a Khoury machine (<code>git clone</code>, <code>make</code>; only g++ and the standard library, plus Python 3 for plots).</li>
+<li><code>cluster.conf</code>: which Khoury machines and ports run the Raft nodes.</li>
+<li><code>scripts/run_experiment.sh E&lt;n&gt;</code>: one command per experiment that starts nodes/workers/clients over ssh, runs the workload, injects faults, and collects logs.</li>
+<li><code>scripts/analyze.py E&lt;n&gt;</code>: turns logs into the numbers and plots used in the report.</li>
+<li>Each experiment's exact command, parameters and expected output will be listed in the report.</li>
+</ul>
+<h2>8. Timeline</h2>
+<table>
+<thead>
+<tr>
+<th>Dates</th>
+<th>Work</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nov 7 – Nov 10</td>
+<td>Study Raft (Module 7, paper Fig. 2); write this report; check ssh between Khoury machines</td>
+<td>Report submitted</td>
+</tr>
+<tr>
+<td>Nov 11 – Nov 14</td>
+<td>Messages, peer connections, leader election; event log, <code>Status</code>, launch scripts, <code>watch.sh</code></td>
+<td>E1 passes on 3 nodes on the cluster</td>
+</tr>
+<tr>
+<td>Nov 15 – Nov 17</td>
+<td>Log replication, commit, KV, client redirect; <code>DumpLog</code>, kill/partition scripts; <code>analyze.py check</code></td>
+<td>E2–E4 pass</td>
+</tr>
+<tr>
+<td>Nov 18 – Nov 22</td>
+<td>Buffer for Layer 1 bugs (debugging often takes 2× longer than planned)</td>
+<td><strong>Go / no-go for Layer 2 on Nov 22</strong></td>
+</tr>
+<tr>
+<td>Nov 20 – Nov 24</td>
+<td>Job layer: lease, heartbeat, expiry, exactly-once; worker program</td>
+<td>E6, E7 pass</td>
+</tr>
+<tr>
+<td>Nov 25 – Nov 26</td>
+<td>Thanksgiving, no work planned</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Nov 27 – Dec 3</td>
+<td>E5, E8, E9 (+E10); plots; record demo; final report and README</td>
+<td>Code + report submitted (due Dec 4)</td>
+</tr>
+<tr>
+<td>Dec 4 – Dec 7</td>
+<td>Slides, voice-over, upload</td>
+<td>Submitted (due Dec 7)</td>
+</tr>
+</tbody>
+</table>
+<p>Progress reports on Nov 16, 23 and 30 report which row was reached. If Layer 1 is late, the buffer absorbs it first, then Layer 2 is cut (see Fallback): working code with fewer features beats buggy code with more.</p>
+<h2>9. Tools and libraries</h2>
+<ul>
+<li>C++17, g++, make, POSIX sockets, <code>std::thread</code> (same as PA2/PA3).</li>
+<li>Python 3 + matplotlib for analysis and plots only.</li>
+<li>No external Raft library; any third-party code will be listed in the final report.</li>
+</ul></body></html>

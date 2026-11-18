@@ -1,0 +1,7 @@
+# build outputs
+*.o
+*.d
+src/server
+src/ctl
+# runtime logs
+logs/

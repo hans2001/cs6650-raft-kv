@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="900" height="300" fill="#fff"/>
+
+  <!-- SUBMIT entry -->
+  <line x1="15" y1="150" x2="88" y2="150" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="50" y="140" text-anchor="middle" font-size="12">SUBMIT</text>
+
+  <!-- states -->
+  <rect x="90" y="120" width="150" height="60" rx="28" fill="#eef3fb" stroke="#335" stroke-width="1.5"/>
+  <text x="165" y="156" text-anchor="middle" font-weight="bold">PENDING</text>
+  <rect x="385" y="120" width="150" height="60" rx="28" fill="#fff7e6" stroke="#a60" stroke-width="1.5"/>
+  <text x="460" y="149" text-anchor="middle" font-weight="bold">LEASED</text>
+  <text x="460" y="166" text-anchor="middle" font-size="11">worker_id, lease_expiry</text>
+  <rect x="690" y="120" width="150" height="60" rx="28" fill="#f2f8ef" stroke="#383" stroke-width="1.5"/>
+  <text x="765" y="149" text-anchor="middle" font-weight="bold">DONE</text>
+  <text x="765" y="166" text-anchor="middle" font-size="11">result recorded once</text>
+
+  <!-- PENDING -> LEASED -->
+  <line x1="240" y1="135" x2="383" y2="135" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="312" y="126" text-anchor="middle" font-size="12">LEASE (worker asks)</text>
+
+  <!-- LEASED -> PENDING (expire) -->
+  <path d="M385,168 C330,215 295,215 242,168" fill="none" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="312" y="226" text-anchor="middle" font-size="12">EXPIRE (leader's LeaseChecker:</text>
+  <text x="312" y="242" text-anchor="middle" font-size="12">no heartbeat for 3 s)</text>
+
+  <!-- LEASED self loop RENEW -->
+  <path d="M435,120 C430,70 490,70 485,118" fill="none" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="460" y="60" text-anchor="middle" font-size="12">RENEW (heartbeat every 1 s)</text>
+
+  <!-- LEASED -> DONE -->
+  <line x1="535" y1="150" x2="688" y2="150" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="612" y="141" text-anchor="middle" font-size="12">COMPLETE</text>
+  <text x="612" y="168" text-anchor="middle" font-size="11">(first result wins)</text>
+
+  <!-- DONE self loop -->
+  <path d="M740,120 C735,70 795,70 790,118" fill="none" stroke="#333" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="765" y="46" text-anchor="middle" font-size="12">duplicate / late COMPLETE:</text>
+  <text x="765" y="62" text-anchor="middle" font-size="12">reply OK, state unchanged</text>
+
+  <text x="450" y="280" text-anchor="middle" font-size="12" fill="#444">A late COMPLETE from a worker whose lease already expired is still accepted if the job is not DONE yet (G7: exactly one result).</text>
+</svg>
