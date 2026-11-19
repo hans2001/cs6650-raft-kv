@@ -92,18 +92,12 @@ StatusReply RaftNode::GetStatus() {
 }
 
 // =============================================================================
-// Raft rules: TODO(Hans)
-// Spec = Raft paper Figure 2 ("Rules for Servers", "RequestVote RPC",
-// "AppendEntries RPC") + §5.2 (election) + §5.4.1 (up-to-date check).
-// Log an event at every role/term change, e.g.
-//   events->Log("became_leader", "\"term\":" + std::to_string(current_term));
-// E1 checks "at most one leader per term" from those lines.
+// Raft rules: paper Figure 2 + §5.2 (election) + §5.4.1 (up-to-date check).
 // =============================================================================
 
 RequestVoteReply RaftNode::HandleRequestVote(const RequestVoteArgs &args) {
     std::lock_guard<std::mutex> lock(mu);
     RequestVoteReply reply;
-    // TODO(Hans):
     if (args.term > current_term) { 
         BecomeFollower(args.term);
     }
@@ -126,12 +120,10 @@ RequestVoteReply RaftNode::HandleRequestVote(const RequestVoteArgs &args) {
 AppendEntriesReply RaftNode::HandleAppendEntries(const AppendEntriesArgs &args) {
     std::lock_guard<std::mutex> lock(mu);
     AppendEntriesReply reply;
-    // TODO(Hans) — election part only for E1 (log matching comes with E2):
     if (args.term < current_term) { 
         reply.term = current_term;
         return reply;
     } 
-    //  2. otherwise this is the legitimate leader for args.term:
     if (args.term > current_term || role == CANDIDATE) {
         BecomeFollower(args.term);
     }
@@ -161,20 +153,44 @@ void RaftNode::BecomeLeader() {
 }
 
 void RaftNode::StartElection() {
-    // TODO(Hans):
-    //  Under the lock:
-    //    role = CANDIDATE; current_term++; voted_for = id; ResetElectionTimer();
-    //    build RequestVoteArgs (term, id, LastLogIndex(), LastLogTerm());
-    //    remember `int election_term = current_term;` Log "start_election".
-    //  Without the lock:
-    //    one std::thread per peer -> CallRequestVote(...)
-    //    (sequential calls would make one dead peer delay the whole election)
-    //  When each reply comes back (re-lock!):
-    //    reply.term > current_term        -> BecomeFollower(reply.term)
-    //    role != CANDIDATE || current_term != election_term -> ignore (stale reply)
-    //    vote_granted -> votes++; if votes >= Majority() -> BecomeLeader()
-    //  Hint: keep the vote counter in a std::shared_ptr<int> captured by the
-    //  threads, guarded by mu, so it outlives this function.
+    RequestVoteArgs args;
+    int election_term;
+    auto votes = std::make_shared<int>(1);
+    { 
+        std::lock_guard<std::mutex> lock(mu);
+        role = CANDIDATE;
+        current_term++;
+        election_term = current_term;
+        voted_for = id;
+        ResetElectionTimer();
+        args.term = election_term;
+        args.candidate_id = id;
+        args.last_log_index = LastLogIndex();
+        args.last_log_term = LastLogTerm();
+        events->Log("start_election", "\"term\":" + std::to_string(election_term));
+    }
+ 
+    for (size_t i = 0; i < peers.size(); i++) {
+        std::thread([this, i, args, election_term, votes]() {
+            RequestVoteReply reply;
+            if (!CallRequestVote(*peers[i], args, reply)) return;   
+
+            std::lock_guard<std::mutex> lock(mu);
+            if (reply.term > current_term) {
+                BecomeFollower(reply.term);
+                return;
+            }
+            if (role != CANDIDATE || current_term != election_term) { 
+                return;
+            }
+            if (reply.vote_granted){
+                ++*votes;
+            }
+            if (*votes >= Majority()) {
+                BecomeLeader();
+            }
+        }).detach();
+    }
 }
 
 void RaftNode::SendHeartbeats() {
@@ -194,7 +210,7 @@ void RaftNode::SendHeartbeats() {
     for (size_t i = 0; i < peers.size(); i++) {
         std::thread([this, i, args]() {
             AppendEntriesReply reply;
-            if (!CallAppendEntries(*peers[i], args, reply)) return;   // peer down
+            if (!CallAppendEntries(*peers[i], args, reply)) return;  
 
             std::lock_guard<std::mutex> lock(mu);
             if (reply.term > current_term) {
