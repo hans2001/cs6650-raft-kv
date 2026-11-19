@@ -24,7 +24,12 @@ scripts/kill_node.sh 1
 scripts/stop_all.sh
 ```
 Smoke test 2026-11-16 (WSL, g++ 13.3): builds; 3 nodes start, `status` answers, killed node shows DOWN.
-Not yet checked: g++ version on the Khoury cluster supports `-std=c++17`.
+Khoury check 2026-11-19 (linux-075/076/077, g++ 8.5.0): `make` builds with 0 warnings; no libubsan
+there, so use `make debug SAN=address` / `make test SAN=address`. Home dir is NFS-shared, so one build
+is visible on every machine. Machine-to-machine ssh has no key; launch from the laptop with
+`ssh -J khoury-login linux-0XX...`. Socket uses `inet_addr`, so pass IPs (10.200.125.75 etc.), not hostnames.
+Multi-machine run (one node per machine, port 12000): election, 50 proposals committed on all 3,
+kill -9 leader → new leader term+1 with all 50, restarted node catches up. No firewall issue on 12000.
 
 ## TODO(Hans) for E1, in this order
 1. `BecomeFollower`, `BecomeLeader` (small, used by everything else)

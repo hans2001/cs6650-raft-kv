@@ -2,17 +2,19 @@
 # make debug    -> same, with -g -O0 -fsanitize=address,undefined (use while developing)
 # make clean
 # make test     -> builds + runs ../tests/raft_unit_test.cpp with sanitizers
+# On Khoury (no libubsan installed) add SAN=address:  make debug SAN=address / make test SAN=address
 
 CXX      := g++
 CXXFLAGS := -Wall -Wextra -std=c++17 -O2 -MMD -MP
 LDFLAGS  := -pthread
+SAN      ?= address,undefined
 
 COMMON := Socket.o Wire.o RaftMessages.o PeerClient.o EventLog.o RaftNode.o
 
 all: server ctl
 
-debug: CXXFLAGS := -Wall -Wextra -std=c++17 -g -O0 -fsanitize=address,undefined -MMD -MP
-debug: LDFLAGS  += -fsanitize=address,undefined
+debug: CXXFLAGS := -Wall -Wextra -std=c++17 -g -O0 -fsanitize=$(SAN) -MMD -MP
+debug: LDFLAGS  += -fsanitize=$(SAN)
 debug: clean all
 
 server: ServerMain.o $(COMMON)
@@ -28,7 +30,7 @@ TEST_SRCS := RaftNode.cpp PeerClient.cpp Socket.cpp Wire.cpp RaftMessages.cpp Ev
 
 # Compiles from sources (not the .o files) so it never mixes debug/release objects.
 test:
-	$(CXX) -std=c++17 -g -O0 -fsanitize=address,undefined -Wall -I. \
+	$(CXX) -std=c++17 -g -O0 -fsanitize=$(SAN) -Wall -I. \
 	    ../tests/raft_unit_test.cpp $(TEST_SRCS) -pthread -o raft_unit_test
 	./raft_unit_test
 
