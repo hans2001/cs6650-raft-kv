@@ -92,6 +92,8 @@ private:
     void SendHeartbeats();           // timer fired while leader
     void BecomeFollower(int term);   // caller holds mu
     void BecomeLeader();             // caller holds mu
+
+    void AdvanceCommitIndex();       // caller holds mu
 };
 
 #endif

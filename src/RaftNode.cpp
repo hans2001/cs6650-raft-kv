@@ -223,6 +223,22 @@ void RaftNode::StartElection() {
     }
 }
 
+void RaftNode::AdvanceCommitIndex() {
+    for (int N = LastLogIndex(); N > commit_index; N--) {
+        if (log[N].term != current_term) continue;
+        
+        int count = 1;
+        for (size_t i = 0; i < match_index.size(); i++) {
+            if (match_index[i] >= N) count++;
+        }
+        if (count >= Majority()) {
+            commit_index = N;
+            events->Log("commit", "\"index\":" + std::to_string(N));
+            break;
+        }
+    }
+}
+
 void RaftNode::SendHeartbeats() {
     std::vector<AppendEntriesArgs> all(peers.size());
     
@@ -243,7 +259,6 @@ void RaftNode::SendHeartbeats() {
             all[i].entries = std::vector<LogEntry>(log.begin() + next_index[i], log.end());
         }
     }
-
     
     for (size_t i = 0; i < peers.size(); i++) {
         std::thread([this, i, args = all[i]]() {
@@ -253,6 +268,18 @@ void RaftNode::SendHeartbeats() {
             std::lock_guard<std::mutex> lock(mu);
             if (reply.term > current_term) {
                 BecomeFollower(reply.term);
+            }
+
+            if (role != LEADER || current_term != args.term) return;
+
+            if (reply.success) {   
+                if (reply.match_index > match_index[i]) {
+                    match_index[i] = reply.match_index;
+                    next_index[i]  = match_index[i] + 1;
+                    AdvanceCommitIndex();
+                }
+            } else  {
+                if (next_index[i] > 1) next_index[i]--;
             }
         }).detach();
     }
