@@ -101,3 +101,20 @@ void StatusReply::Unmarshal(const std::string &b) {
     last_log_index = GetInt(b, o);
     commit_index = GetInt(b, o);
 }
+
+std::string ProposeReply::Marshal() const {
+    std::string b;
+    PutInt(b, ok ? 1 : 0);
+    PutInt(b, index);
+    PutInt(b, term);
+    PutInt(b, leader_id);
+    return b;
+}
+
+void ProposeReply::Unmarshal(const std::string &b) {
+    size_t o = 0;
+    ok = GetInt(b, o) != 0;
+    index = GetInt(b, o);
+    term = GetInt(b, o);
+    leader_id = GetInt(b, o);
+}

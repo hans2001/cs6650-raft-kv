@@ -41,6 +41,9 @@ public:
     AppendEntriesReply HandleAppendEntries(const AppendEntriesArgs &args);
     StatusReply GetStatus();
 
+    // Called by connection threads when a client sends a command.
+    bool Propose(const std::string &cmd, int &index, int &term);
+
 private:
     using Clock = std::chrono::steady_clock;
 

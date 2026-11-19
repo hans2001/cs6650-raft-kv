@@ -183,11 +183,11 @@ void RaftNode::StartElection() {
             if (role != CANDIDATE || current_term != election_term) { 
                 return;
             }
-            if (reply.vote_granted){
+            if (reply.vote_granted) {
                 ++*votes;
-            }
-            if (*votes >= Majority()) {
-                BecomeLeader();
+                if (*votes >= Majority()) {
+                    BecomeLeader();
+                }
             }
         }).detach();
     }
@@ -200,7 +200,7 @@ void RaftNode::SendHeartbeats() {
         if (role != LEADER) {
             return;
         }
-        args.term = current_term;
+        args.term = current_term; 
         args.leader_id = id;
         args.prev_log_index = LastLogIndex();
         args.prev_log_term = LastLogTerm();
@@ -219,3 +219,19 @@ void RaftNode::SendHeartbeats() {
         }).detach();
     }
 }
+
+bool RaftNode::Propose(const std::string &cmd, int &index, int &term) {
+    {
+        std::lock_guard<std::mutex> lock(mu);
+        if (role != LEADER) {
+            return false;
+        }
+
+        log.push_back(LogEntry{current_term, cmd});
+        index = LastLogIndex();
+        term = current_term;
+        events->Log("propose", "\"index\":" + std::to_string(index) + ",\"term\":"  + std::to_string(current_term));
+    }
+    return true;
+}
+

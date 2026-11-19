@@ -41,9 +41,19 @@ static void ConnectionThread(Socket conn, RaftNode *node) {
                 ok = SendFrame(conn, MSG_APPEND_ENTRIES_REPLY, node->HandleAppendEntries(args).Marshal());
                 break;
             }
-            case MSG_STATUS:
+            case MSG_STATUS: {
                 ok = SendFrame(conn, MSG_STATUS_REPLY, node->GetStatus().Marshal());
                 break;
+            }
+            case MSG_PROPOSE: {
+                ProposeReply reply;
+                reply.ok = node->Propose(payload, reply.index, reply.term);
+                if (!reply.ok) { 
+                    reply.leader_id = node->GetStatus().leader_id;
+                }
+                ok = SendFrame(conn, MSG_PROPOSE_REPLY, reply.Marshal());
+                break;
+            }
             default:
                 std::cerr << "unknown message type " << type << ", closing connection" << std::endl;
                 ok = false;

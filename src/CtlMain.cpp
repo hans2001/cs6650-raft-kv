@@ -12,8 +12,8 @@
 #include "Wire.h"
 
 int main(int argc, char *argv[]) {
-    if (argc != 4 || std::string(argv[3]) != "status") {
-        std::cerr << "Usage: " << argv[0] << " <ip> <port> status" << std::endl;
+    if (argc < 4) {
+        std::cerr << "Usage: " << argv[0] << " <ip> <port> status | propose '<cmd>' " << std::endl;
         return 1;
     }
     Socket sock;
@@ -23,14 +23,29 @@ int main(int argc, char *argv[]) {
     }
     int type;
     std::string buf;
-    if (!SendFrame(sock, MSG_STATUS, "") || !RecvFrame(sock, type, buf) || type != MSG_STATUS_REPLY) {
-        std::cout << argv[1] << ":" << argv[2] << " NO_REPLY" << std::endl;
-        return 2;
+    std::string cmd = argv[3];
+    if (cmd == "status") {
+        if (!SendFrame(sock, MSG_STATUS, "") || !RecvFrame(sock, type, buf) || type != MSG_STATUS_REPLY) {
+            std::cout << argv[1] << ":" << argv[2] << " NO_REPLY" << std::endl;
+            return 2;
+        }
+        StatusReply s;
+        s.Unmarshal(buf);
+        std::cout << "node=" << s.node_id << " role=" << RoleName(s.role) << " term=" << s.term
+                << " leader=" << s.leader_id << " last_index=" << s.last_log_index
+                << " commit=" << s.commit_index << std::endl;
+    } else if (cmd == "propose" && argc == 5) {
+        if (!SendFrame(sock, MSG_PROPOSE, argv[4]) || !RecvFrame(sock, type, buf) || type != MSG_PROPOSE_REPLY) {
+            std::cout << argv[1] << ":" << argv[2] << " NO_REPLY" << std::endl;
+            return 2;
+        }
+        ProposeReply r; 
+        r.Unmarshal(buf);
+        if (r.ok) std::cout << "ok index=" << r.index << " term=" << r.term << std::endl;
+        else std::cout << "not_leader leader=" << r.leader_id << std::endl;
+    } else { 
+        std::cerr << "Usage: " << argv[0] << " <ip> <port> status | propose '<cmd>' " << std::endl;
+        return 1;
     }
-    StatusReply s;
-    s.Unmarshal(buf);
-    std::cout << "node=" << s.node_id << " role=" << RoleName(s.role) << " term=" << s.term
-              << " leader=" << s.leader_id << " last_index=" << s.last_log_index
-              << " commit=" << s.commit_index << std::endl;
     return 0;
 }

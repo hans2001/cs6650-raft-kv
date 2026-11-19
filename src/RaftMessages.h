@@ -6,12 +6,14 @@
 
 // Frame types (first int of every frame, see Wire.h).
 enum MsgType {
-    MSG_REQUEST_VOTE        = 1,
-    MSG_REQUEST_VOTE_REPLY  = 2,
-    MSG_APPEND_ENTRIES      = 3,
+    MSG_REQUEST_VOTE         = 1,
+    MSG_REQUEST_VOTE_REPLY   = 2,
+    MSG_APPEND_ENTRIES       = 3,
     MSG_APPEND_ENTRIES_REPLY = 4,
-    MSG_STATUS              = 10,   // control: ask a node for role/term/leader
-    MSG_STATUS_REPLY        = 11,
+    MSG_STATUS               = 10,   // control: ask a node for role/term/leader
+    MSG_STATUS_REPLY         = 11,
+    MSG_PROPOSE              = 12,         
+    MSG_PROPOSE_REPLY        = 13,
 };
 
 // One log entry (Raft paper Fig. 2: "each entry contains command for state
@@ -70,6 +72,16 @@ struct StatusReply {
     int leader_id = -1;     // -1 = unknown
     int last_log_index = 0;
     int commit_index = 0;
+
+    std::string Marshal() const;
+    void Unmarshal(const std::string &buf);
+};
+
+struct ProposeReply {
+    bool ok = false;
+    int index = 0;
+    int term = 0;
+    int leader_id = -1;
 
     std::string Marshal() const;
     void Unmarshal(const std::string &buf);
