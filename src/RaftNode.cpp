@@ -98,6 +98,7 @@ StatusReply RaftNode::GetStatus() {
 RequestVoteReply RaftNode::HandleRequestVote(const RequestVoteArgs &args) {
     std::lock_guard<std::mutex> lock(mu);
     RequestVoteReply reply;
+    
     if (args.term > current_term) { 
         BecomeFollower(args.term);
     }
@@ -120,17 +121,46 @@ RequestVoteReply RaftNode::HandleRequestVote(const RequestVoteArgs &args) {
 AppendEntriesReply RaftNode::HandleAppendEntries(const AppendEntriesArgs &args) {
     std::lock_guard<std::mutex> lock(mu);
     AppendEntriesReply reply;
+    
     if (args.term < current_term) { 
         reply.term = current_term;
         return reply;
     } 
+    
     if (args.term > current_term || role == CANDIDATE) {
         BecomeFollower(args.term);
     }
-    reply.success = true;
+ 
     reply.term = current_term;
     leader_id = args.leader_id;
     ResetElectionTimer();
+
+    const int last_log_index = LastLogIndex(); 
+    if (args.prev_log_index > last_log_index || log[args.prev_log_index].term != args.prev_log_term) { 
+        reply.success = false;
+        return reply;   
+    }
+
+    int prev = args.prev_log_index;      
+    
+    size_t j = 0;
+    for (; j < args.entries.size(); j++) {           
+        int idx = prev + 1 + j;
+        if (idx > last_log_index) break;             
+        if (log[idx].term != args.entries[j].term) break;  
+    }                                              
+
+    if (j < args.entries.size()) {
+        log.resize(prev + 1 + j);
+        log.insert(log.end(), args.entries.begin() + j, args.entries.end());
+    }
+
+    const int last_new = prev + args.entries.size();
+    reply.match_index = last_new;
+    
+    if (args.leader_commit > commit_index) commit_index = min(args.leader_commit, last_new);
+
+    reply.success = true;
     return reply;
 }
 
@@ -194,21 +224,29 @@ void RaftNode::StartElection() {
 }
 
 void RaftNode::SendHeartbeats() {
-    AppendEntriesArgs args;
+    std::vector<AppendEntriesArgs> all(peers.size());
+    
     {
         std::lock_guard<std::mutex> lock(mu);
         if (role != LEADER) {
             return;
         }
-        args.term = current_term; 
-        args.leader_id = id;
-        args.prev_log_index = LastLogIndex();
-        args.prev_log_term = LastLogTerm();
-        args.leader_commit = commit_index;
+        all.resize(peers.size());
+        for (size_t i = 0; i < peers.size(); i++) {
+            int prev = next_index[i] - 1;
+
+            all[i].term = current_term; 
+            all[i].leader_id = id;
+            all[i].leader_commit = commit_index;
+            all[i].prev_log_index = prev;
+            all[i].prev_log_term  = log[prev].term;
+            all[i].entries = std::vector<LogEntry>(log.begin() + next_index[i], log.end());
+        }
     }
 
+    
     for (size_t i = 0; i < peers.size(); i++) {
-        std::thread([this, i, args]() {
+        std::thread([this, i, args = all[i]]() {
             AppendEntriesReply reply;
             if (!CallAppendEntries(*peers[i], args, reply)) return;  
 

@@ -97,7 +97,7 @@ void SetStateMachine(StateMachine *sm);   // 第 3 步接上；第 2 步可以�
 |---|---|
 | `SendHeartbeats()` → 改名 `Replicate()` | 对每个 peer：`prev = next_index[i]-1`，`entries = log[next_index[i] ..]`（可以为空，这时就是心跳）。`Propose` 后把 `next_heartbeat` 设成 now，让新 entry 马上发出去 |
 | 处理 AppendEntries 回复 | `success` → `match_index[i] = reply.match_index`，`next_index[i] = match+1`，调用 `AdvanceCommitIndex()`。失败且 term 没变高 → `next_index[i]--`（最小为 1），下一轮重试 |
-| `HandleAppendEntries` 完整版 | ① `prev_log_index > LastLogIndex()` 或 `log[prev].term != prev_log_term` → `success=false`。② 逐条比较：**只在冲突时**截断后面的 log，再追加新的（不能无条件截断，否则一个迟到的旧 RPC 会删掉已经追加的 entry）。③ `commit_index = min(leader_commit, prev + entries.size())`。④ `reply.match_index = prev + entries.size()` |
+| `HandleAppendEntries` 完整版 | ① `prev_log_index > LastLogIndex()` 或 `log[prev].term != prev_log_term` → `success=false`。② 逐条比较：**只在冲突时**截断后面的 log，再追加新的（不能无条件截断，否则一个迟到的旧 RPC 会删掉已经追加的 entry）。③ **只在 `leader_commit > commit_index` 时**：`commit_index = min(leader_commit, prev + entries.size())`（commit_index 只能变大，不能变小）。④ `reply.match_index = prev + entries.size()` |
 | `AdvanceCommitIndex()`（新，持有 mu） | 从 `LastLogIndex()` 往下找最大的 N：`log[N].term == current_term` 且（自己 + `match_index >= N` 的 peer 数）≥ Majority → `commit_index = N`，`apply_cv.notify_all()`。**`term == current_term` 这条不能省**（Raft 论文 Figure 8） |
 | `ApplierLoop()`（新线程） | `while (last_applied < commit_index)`：取出 `log[last_applied+1]`，解锁，`sm->Apply(cmd)`，加锁，存进 `results`，`last_applied++`，`notify_all`。只有这一个线程 apply，所以顺序一定对 |
 
