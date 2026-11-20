@@ -78,6 +78,7 @@ int main() {
         auto r = n->HandleAppendEntries(AE(3, 5, 1, {}, 0));
         CHECK(!r.success, "fail");
         CHECK(r.term == 3, "reply term filled");
+        CHECK(r.match_index == 2, "hint = my last index (2)");
         CHECK(n->election_deadline > before, "election timer reset on mismatch");
         CHECK(n->leader_id == 9, "leader recognized");
         CHECK(n->LastLogIndex() == 2, "log unchanged");

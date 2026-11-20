@@ -43,7 +43,15 @@ int main(int argc, char *argv[]) {
         r.Unmarshal(buf);
         if (r.ok) std::cout << "ok index=" << r.index << " term=" << r.term << std::endl;
         else std::cout << "not_leader leader=" << r.leader_id << std::endl;
-    } else { 
+    } else if (cmd == "dumplog") {
+        if (!SendFrame(sock, MSG_DUMP_LOG, "") || !RecvFrame(sock, type, buf) || type != MSG_DUMP_LOG_REPLY) {
+            std::cout << argv[1] << ":" << argv[2] << " NO_REPLY" << std::endl;
+            return 2;
+        }
+        DumpLogReply d;
+        d.Unmarshal(buf);
+        std::cout << "commit=" << d.commit_index << " hash=" << d.hash << std::endl;
+    }  else { 
         std::cerr << "Usage: " << argv[0] << " <ip> <port> status | propose '<cmd>' " << std::endl;
         return 1;
     }

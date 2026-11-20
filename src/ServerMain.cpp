@@ -54,6 +54,10 @@ static void ConnectionThread(Socket conn, RaftNode *node) {
                 ok = SendFrame(conn, MSG_PROPOSE_REPLY, reply.Marshal());
                 break;
             }
+            case MSG_DUMP_LOG: {
+                ok = SendFrame(conn, MSG_DUMP_LOG_REPLY, node->DumpLog().Marshal());
+                break;
+            }
             default:
                 std::cerr << "unknown message type " << type << ", closing connection" << std::endl;
                 ok = false;

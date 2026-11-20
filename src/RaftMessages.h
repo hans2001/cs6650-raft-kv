@@ -14,6 +14,8 @@ enum MsgType {
     MSG_STATUS_REPLY         = 11,
     MSG_PROPOSE              = 12,         
     MSG_PROPOSE_REPLY        = 13,
+    MSG_DUMP_LOG             = 14,
+    MSG_DUMP_LOG_REPLY       = 15,
 };
 
 // One log entry (Raft paper Fig. 2: "each entry contains command for state
@@ -82,6 +84,14 @@ struct ProposeReply {
     int index = 0;
     int term = 0;
     int leader_id = -1;
+
+    std::string Marshal() const;
+    void Unmarshal(const std::string &buf);
+};
+
+struct DumpLogReply {
+    int commit_index = 0;
+    std::string hash;
 
     std::string Marshal() const;
     void Unmarshal(const std::string &buf);

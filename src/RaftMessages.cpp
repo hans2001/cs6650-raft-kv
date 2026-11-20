@@ -118,3 +118,16 @@ void ProposeReply::Unmarshal(const std::string &b) {
     term = GetInt(b, o);
     leader_id = GetInt(b, o);
 }
+
+std::string DumpLogReply::Marshal() const {
+    std::string b;
+    PutInt(b, commit_index);
+    PutString(b, hash);
+    return b;
+}
+
+void DumpLogReply::Unmarshal(const std::string &b) {
+    size_t o = 0;
+    commit_index = GetInt(b, o);
+    hash = GetString(b, o);
+}

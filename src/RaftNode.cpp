@@ -1,5 +1,7 @@
 #include "RaftNode.h"
 
+#include <algorithm>
+#include <functional>
 #include <thread>
 using namespace std;
 
@@ -139,7 +141,8 @@ AppendEntriesReply RaftNode::HandleAppendEntries(const AppendEntriesArgs &args) 
     const int last_log_index = LastLogIndex(); 
     if (args.prev_log_index > last_log_index || log[args.prev_log_index].term != args.prev_log_term) { 
         reply.success = false;
-        return reply;   
+        reply.match_index = last_log_index;   // hint: "my log ends here", so the leader can jump back instead of -1 per heartbeat
+        return reply;
     }
 
     int prev = args.prev_log_index;      
@@ -283,7 +286,9 @@ void RaftNode::SendHeartbeats() {
                     AdvanceCommitIndex();
                 }
             } else  {
-                if (next_index[i] > 1) next_index[i]--;
+                // Follower's log ends at reply.match_index: jump there at once (empty log after a
+                // restart -> 1 round trip). Conflicting tail -> still back off by 1. Never below 1.
+                next_index[i] = std::max(1, std::min(next_index[i] - 1, reply.match_index + 1));
             }
         }).detach();
     }
@@ -326,4 +331,16 @@ bool RaftNode::WaitApplied(int index, int term, int timeout_ms, std::string &res
     if (log[index].term != term) return false;
     result = "";
     return true;
+}
+
+DumpLogReply RaftNode::DumpLog() {
+    std::lock_guard<std::mutex> lock(mu);
+    std::string all;
+    for (int i = 1; i <= commit_index; i++) {
+        all += std::to_string(log[i].term) + ":" + log[i].command + "\n";   // separators: (1,"2x") != (12,"x")
+    }
+    DumpLogReply r;
+    r.commit_index = commit_index;
+    r.hash = std::to_string(std::hash<std::string>{}(all));
+    return r;
 }

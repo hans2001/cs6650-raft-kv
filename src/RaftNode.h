@@ -41,6 +41,7 @@ public:
     RequestVoteReply HandleRequestVote(const RequestVoteArgs &args);
     AppendEntriesReply HandleAppendEntries(const AppendEntriesArgs &args);
     StatusReply GetStatus();
+    DumpLogReply DumpLog();
 
     // Called by connection threads when a client sends a command.
     bool Propose(const std::string &cmd, int &index, int &term);
