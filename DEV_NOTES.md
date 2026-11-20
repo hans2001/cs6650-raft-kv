@@ -77,3 +77,26 @@ Then check "≤ 1 leader per term" from `logs/events_*.jsonl`.
 - E3 (`scripts/e3_local.sh`): old leader got 5 entries while isolated (idx 199-203, term 1), 0 commits in the
   minority; after heal all 3 nodes commit=1200 with the same hash; client 1200/1200 ok, 0 E2 violations;
   4 ops hit the minority leader and recovered after the 2 s timeout (slowest 2058 ms).
+- Bug found by E4, fixed (Claude): a follower restarted without persistence comes back with an empty log,
+  but the leader still had its old match_index (e.g. 1840). The "match only grows" check then ignored its
+  new successes (match 500 < 1840, batches are capped at 500), so it never caught up; with 3 of 5 nodes
+  alive, commit stalled forever. Fix: a failure reply whose hint is below match_index means the follower
+  lost its log -> lower match_index (event `follower_log_lost`). Also stops AdvanceCommitIndex counting
+  entries that follower no longer has.
+- Known limitation (no persistence, stretch S1 not done): a restarted node forgets currentTerm/votedFor,
+  so in theory it could vote twice in one term. Not observed in tests; to state in the report.
+- E4 (`scripts/e4_local.sh`, 5 nodes, 4 client threads): kill leader + 1 follower -> ops continue;
+  kill a 3rd -> 0 ops/s for ~4 s (no majority); restart one -> back to ~360 ops/s. 6000/6000 ok,
+  0 E2 violations, live nodes same hash, <= 1 leader per term.
+
+## Testing (how much we can trust it)
+- `cd src && make test`: 62 unit checks (AppendEntries rules, commit, Figure 8, WaitApplied, RequestVote
+  rules, timer reset on step-down, StateMachine). Line coverage by unit tests: RaftNode.cpp 32%,
+  StateMachine.cpp 100% (gcov); timer/election/replication threads are covered only by the cluster tests.
+- Mutation check: 6 hand-made mutants (commit monotonic, Figure 8, unconditional truncate, index-only
+  up-to-date check, no one-vote-per-term, no timer reset on step-down); each makes `make test` fail.
+- Cluster tests: E2 (`check_e2.py`), E3 (`e3_local.sh`), E4 (`e4_local.sh`), and
+  `scripts/chaos_local.sh [rounds] [secs] [seed]`: random partitions / heals / SIGSTOP-SIGCONT under load,
+  then checks E2, <= 1 leader per term, convergence after heal, and a write probe. Failing rounds are copied
+  to `chaos_fail/seed_<n>/` (rerun with the same seed). No kill/restart in chaos: without persistence that
+  can lose data by design.

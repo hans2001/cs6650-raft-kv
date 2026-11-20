@@ -7,3 +7,6 @@ src/ctl
 logs/
 src/raft_unit_test
 src/client
+chaos_fail/
+src/worker
+src/jobctl

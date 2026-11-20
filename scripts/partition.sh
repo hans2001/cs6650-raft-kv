@@ -24,6 +24,6 @@ done
 for k in "${!ids[@]}"; do
     id=${ids[$k]}
     if [[ "$side_a" == *" $id "* ]]; then other=("${b[@]}"); else other=("${a[@]}"); fi
-    ./src/ctl "${ips[$k]}" "${ports[$k]}" block "${other[@]}" > /dev/null || echo "node $id: no reply"
+    timeout 2 ./src/ctl "${ips[$k]}" "${ports[$k]}" block "${other[@]}" > /dev/null || echo "node $id: no reply"
 done
 echo "partition: [${a[*]}] | [${b[*]}]"

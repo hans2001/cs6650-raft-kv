@@ -19,7 +19,7 @@ import sys
 from collections import defaultdict
 
 
-def main(path):
+def main(path, allow_failed=False):
     ops = [json.loads(line) for line in open(path) if line.strip()]
     failed = [o for o in ops if not o["ok"]]
     by_key = defaultdict(list)
@@ -46,10 +46,14 @@ def main(path):
           f"ops_with_>1_redirect={sum(r > 1 for r in redirects)}")
     for v in violations[:20]:
         print("  " + v)
-    return 0 if not violations and not failed else 1
+    return 0 if not violations and (allow_failed or not failed) else 1
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    # --allow-failed: E4 kills a majority on purpose, so timed-out ops are expected;
+    # only violations count. (A failed PUT may still have been applied: it is in
+    # `sent`, so reading its value later is not flagged.)
+    args = [a for a in sys.argv[1:] if a != "--allow-failed"]
+    if len(args) != 1:
         sys.exit(__doc__)
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(args[0], allow_failed="--allow-failed" in sys.argv))

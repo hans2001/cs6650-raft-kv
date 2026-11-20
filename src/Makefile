@@ -1,4 +1,4 @@
-# make          -> builds ./server, ./ctl and ./client
+# make          -> builds ./server, ./ctl, ./client, ./worker, ./jobctl
 # make debug    -> same, with -g -O0 -fsanitize=address,undefined (use while developing)
 # make clean
 # make test     -> builds + runs ../tests/raft_unit_test.cpp with sanitizers
@@ -11,7 +11,7 @@ SAN      ?= address,undefined
 
 COMMON := Socket.o Wire.o RaftMessages.o PeerClient.o EventLog.o RaftNode.o StateMachine.o
 
-all: server ctl client
+all: server ctl client worker jobctl
 
 debug: CXXFLAGS := -Wall -Wextra -std=c++17 -g -O0 -fsanitize=$(SAN) -MMD -MP
 debug: LDFLAGS  += -fsanitize=$(SAN)
@@ -26,6 +26,12 @@ ctl: CtlMain.o $(COMMON)
 client: ClientMain.o RaftClient.o $(COMMON)
 	$(CXX) $(LDFLAGS) -o $@ $^
 
+worker: WorkerMain.o RaftClient.o $(COMMON)
+	$(CXX) $(LDFLAGS) -o $@ $^
+
+jobctl: JobCtlMain.o RaftClient.o $(COMMON)
+	$(CXX) $(LDFLAGS) -o $@ $^
+
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
@@ -38,7 +44,7 @@ test:
 	./raft_unit_test
 
 clean:
-	rm -f *.o *.d server ctl client raft_unit_test
+	rm -f *.o *.d server ctl client worker jobctl raft_unit_test
 
 -include $(wildcard *.d)
 

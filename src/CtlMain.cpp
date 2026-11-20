@@ -1,13 +1,11 @@
-// Control tool for monitoring / the demo.
-//   ./ctl <ip> <port> status | propose "<cmd>" | dumplog | block <id>... | unblock
-// Prints one line: node role term leader last_log_index commit_index
+// ./ctl <ip> <port> status | propose "<cmd>" | dumplog | block <id>... | unblock
 
 #include <cstdlib>
 #include <iostream>
 #include <string>
 
 #include "RaftMessages.h"
-#include "RaftNode.h"   // RoleName
+#include "RaftNode.h"
 #include "Socket.h"
 #include "Wire.h"
 
@@ -52,7 +50,6 @@ int main(int argc, char *argv[]) {
         d.Unmarshal(buf);
         std::cout << "commit=" << d.commit_index << " hash=" << d.hash << std::endl;
     } else if (cmd == "block" || cmd == "unblock") {
-        // block <id> [<id>...]: this node stops talking to those peers (replaces the set).
         BlockArgs b;
         for (int i = 4; i < argc; i++) b.peer_ids.push_back(atoi(argv[i]));
         int msg = (cmd == "block") ? MSG_BLOCK : MSG_UNBLOCK;

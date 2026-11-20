@@ -5,41 +5,34 @@
 #include <string>
 #include <vector>
 
-#include "RaftNode.h"   // PeerInfo
+#include "RaftNode.h"
 #include "Socket.h"
 
-// cluster.conf: one node per line, "<id> <ip> <port>"; '#' starts a comment.
-// Returns false if the file cannot be read or has no nodes.
+/// Reads "<id> <ip> <port>" lines (# = comment). False if no nodes.
 bool LoadClusterConf(const std::string &path, std::vector<PeerInfo> &nodes);
 
-// Client library shared by ctl / client / (step 5) workers.
-// Do() sends one command and keeps trying until it is applied or time runs out:
-//   NOT_LEADER + hint -> go to the hinted node;  NOT_LEADER, no hint -> next node
-//   connection error  -> next node;               RETRY -> try again (same node)
-// Not thread-safe: use one RaftClient per thread.
-//
-// Retrying a PUT can apply it twice (first try committed, reply lost). That is
-// fine for this project: each PUT writes a fixed value, so it is idempotent
-// (SPEC step 3: no client sessions / dedup).
+/// Client library (one per thread). Do() retries until applied or timeout:
+/// NOT_LEADER -> hinted node; RETRY or connection error -> next node.
+/// A retried PUT may apply twice; fine because PUT is idempotent.
 class RaftClient {
 public:
     explicit RaftClient(const std::vector<PeerInfo> &nodes, unsigned seed = 0);
 
-    // True = applied; `result` is the state machine's answer.
+    /// True = applied; `result` is the state machine's answer.
     bool Do(const std::string &cmd, std::string &result, int total_timeout_ms = 10000);
 
-    // Stats about the LAST Do() call (for E2 checks / history).
-    int last_attempts = 0;    // frames sent
-    int last_redirects = 0;   // NOT_LEADER replies followed
+    /// Stats of the last Do() call.
+    int last_attempts = 0;
+    int last_redirects = 0;
 
 private:
     std::vector<PeerInfo> nodes;
-    int target = 0;           // index into nodes we talk to next
-    Socket sock;              // open connection to nodes[target], if valid
+    int target = 0;
+    Socket sock;
     std::mt19937 rng;
 
-    int IndexOfId(int node_id) const;   // -1 if unknown
-    void MoveTo(int index);             // close socket, switch target
+    int IndexOfId(int node_id) const;
+    void MoveTo(int index);
 };
 
 #endif

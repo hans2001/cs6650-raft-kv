@@ -4,6 +4,6 @@
 cd "$(dirname "$0")/.."
 while read -r id ip port _; do
     [[ -z "${id:-}" || "$id" == \#* ]] && continue
-    ./src/ctl "$ip" "$port" unblock > /dev/null || echo "node $id: no reply"
+    timeout 2 ./src/ctl "$ip" "$port" unblock > /dev/null || echo "node $id: no reply"
 done < "$1"
 echo "healed"

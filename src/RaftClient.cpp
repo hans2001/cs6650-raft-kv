@@ -8,11 +8,7 @@
 #include "RaftMessages.h"
 #include "Wire.h"
 
-// A node answers a client request within ~2 s (WaitApplied timeout), so wait a
-// bit longer than that before deciding the node is hung.
 static const int REQUEST_TIMEOUT_MS = 3000;
-// Pause before retrying when there is no known leader (e.g. during an election),
-// so we do not spin on the cluster.
 static const int BACKOFF_MS = 50;
 
 bool LoadClusterConf(const std::string &path, std::vector<PeerInfo> &nodes) {
@@ -31,7 +27,6 @@ bool LoadClusterConf(const std::string &path, std::vector<PeerInfo> &nodes) {
 
 RaftClient::RaftClient(const std::vector<PeerInfo> &nodes_, unsigned seed)
     : nodes(nodes_), rng(seed ? seed : std::random_device{}()) {
-    // Start at a random node so many clients do not all hit node 0 first.
     target = static_cast<int>(rng() % nodes.size());
 }
 
@@ -57,7 +52,7 @@ bool RaftClient::Do(const std::string &cmd, std::string &result, int total_timeo
 
         if (!sock.IsValid()) {
             Socket fresh;
-            if (!fresh.Connect(nodes[target].ip, nodes[target].port)) {   // node down
+            if (!fresh.Connect(nodes[target].ip, nodes[target].port)) {
                 MoveTo(next);
                 std::this_thread::sleep_for(std::chrono::milliseconds(BACKOFF_MS));
                 continue;
@@ -70,7 +65,7 @@ bool RaftClient::Do(const std::string &cmd, std::string &result, int total_timeo
         int type;
         std::string buf;
         if (!SendFrame(sock, MSG_CLIENT_REQUEST, cmd) || !RecvFrame(sock, type, buf) ||
-            type != MSG_CLIENT_REPLY) {                                   // died / hung
+            type != MSG_CLIENT_REPLY) {
             MoveTo(next);
             continue;
         }
@@ -85,17 +80,14 @@ bool RaftClient::Do(const std::string &cmd, std::string &result, int total_timeo
             int hinted = IndexOfId(r.leader_hint);
             if (hinted >= 0 && hinted != target) {
                 last_redirects++;
-                MoveTo(hinted);                 // go straight to the leader
+                MoveTo(hinted);
             } else {
-                MoveTo(next);                   // no (useful) hint: election in progress?
+                MoveTo(next);
                 std::this_thread::sleep_for(std::chrono::milliseconds(BACKOFF_MS));
             }
             continue;
         }
-        // CLIENT_RETRY: timed out or overwritten. Do NOT retry the same node: a leader
-        // cut off in a minority partition still thinks it is leader (it never hears a
-        // higher term) and would time out forever. Another node either is the leader
-        // or answers NOT_LEADER with a hint to the real one.
+        // RETRY: never the same node; a minority leader would time out forever.
         MoveTo(next);
         std::this_thread::sleep_for(std::chrono::milliseconds(BACKOFF_MS));
     }

@@ -21,8 +21,7 @@ public:
     bool RecvAll (char* buf, int n);      
     bool SendAll (const char* buf, int n);   
     bool Connect (const std::string ip, int port);
-    // Send/recv give up after `ms` (0 = block forever, the default). Used by
-    // RaftClient so a hung node cannot block a client forever.
+    /// Send/recv time out after `ms` (default: block forever).
     bool SetTimeout (int ms);
 };
 

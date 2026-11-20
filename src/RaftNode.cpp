@@ -19,7 +19,7 @@ RaftNode::RaftNode(int id_, const std::vector<PeerInfo> &peer_infos, EventLog *e
     for (const PeerInfo &p : peer_infos) {
         peers.emplace_back(new PeerClient(p.id, p.ip, p.port));
     }
-    log.push_back(LogEntry{});   // dummy entry at index 0
+    log.push_back(LogEntry{});
     std::lock_guard<std::mutex> lock(mu);
     ResetElectionTimer();
 }
@@ -28,11 +28,16 @@ void RaftNode::Start() {
     events->Log("start", "\"peers\":" + std::to_string(peers.size()));
     std::thread(&RaftNode::TimerLoop, this).detach();
     std::thread(&RaftNode::ApplierLoop, this).detach();
+    std::thread(&RaftNode::LeaseCheckerLoop, this).detach();
 }
 
-// =============================================================================
-// Helpers (done)
-// =============================================================================
+void RaftNode::LeaseCheckerLoop() {
+    while (true) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(EXPIRE_EVERY_MS));
+        int index, term;
+        Propose("EXPIRE " + std::to_string(NowMs()), index, term);   // no-op unless leader
+    }
+}
 
 void RaftNode::ResetElectionTimer() {
     std::uniform_int_distribution<int> dist(ELECTION_TIMEOUT_MIN_MS, ELECTION_TIMEOUT_MAX_MS);
@@ -42,7 +47,7 @@ void RaftNode::ResetElectionTimer() {
 int RaftNode::LastLogIndex() const { return static_cast<int>(log.size()) - 1; }
 int RaftNode::LastLogTerm() const { return log.back().term; }
 
-// Ticks every 10 ms. Decides WHAT to do under the lock, does it WITHOUT the lock.
+// Every 10 ms: decide under mu, act without it.
 void RaftNode::TimerLoop() {
     while (true) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -82,7 +87,7 @@ bool RaftNode::IsBlocked(int peer_id) {
 bool RaftNode::CallRequestVote(PeerClient &peer, const RequestVoteArgs &args, RequestVoteReply &reply) {
     int type;
     std::string buf;
-    if (IsBlocked(peer.Id())) return false;   // simulated partition: "cannot reach"
+    if (IsBlocked(peer.Id())) return false;
     if (!peer.Call(MSG_REQUEST_VOTE, args.Marshal(), type, buf)) return false;
     if (type != MSG_REQUEST_VOTE_REPLY) return false;
     reply.Unmarshal(buf);
@@ -92,7 +97,7 @@ bool RaftNode::CallRequestVote(PeerClient &peer, const RequestVoteArgs &args, Re
 bool RaftNode::CallAppendEntries(PeerClient &peer, const AppendEntriesArgs &args, AppendEntriesReply &reply) {
     int type;
     std::string buf;
-    if (IsBlocked(peer.Id())) return false;   // simulated partition: "cannot reach"
+    if (IsBlocked(peer.Id())) return false;
     if (!peer.Call(MSG_APPEND_ENTRIES, args.Marshal(), type, buf)) return false;
     if (type != MSG_APPEND_ENTRIES_REPLY) return false;
     reply.Unmarshal(buf);
@@ -110,10 +115,6 @@ StatusReply RaftNode::GetStatus() {
     s.commit_index = commit_index;
     return s;
 }
-
-// =============================================================================
-// Raft rules: paper Figure 2 + §5.2 (election) + §5.4.1 (up-to-date check).
-// =============================================================================
 
 RequestVoteReply RaftNode::HandleRequestVote(const RequestVoteArgs &args) {
     std::lock_guard<std::mutex> lock(mu);
@@ -158,7 +159,7 @@ AppendEntriesReply RaftNode::HandleAppendEntries(const AppendEntriesArgs &args) 
     const int last_log_index = LastLogIndex(); 
     if (args.prev_log_index > last_log_index || log[args.prev_log_index].term != args.prev_log_term) { 
         reply.success = false;
-        reply.match_index = last_log_index;   // hint: "my log ends here", so the leader can jump back instead of -1 per heartbeat
+        reply.match_index = last_log_index;   // hint for the leader's fast backoff
         return reply;
     }
 
@@ -203,7 +204,7 @@ void RaftNode::BecomeLeader() {
     next_index.assign(peers.size(), LastLogIndex() + 1);
     match_index.assign(peers.size(), 0);
     in_flight.assign(peers.size(), false);
-    next_heartbeat = Clock::now();   // TimerLoop sends the first heartbeat within 10 ms
+    next_heartbeat = Clock::now();
     events->Log("became_leader", "\"term\":" + std::to_string(current_term));
 }
 
@@ -275,9 +276,6 @@ void RaftNode::SendHeartbeats() {
             return;
         }
         for (size_t i = 0; i < peers.size(); i++) {
-            // At most one AppendEntries per peer in flight. Without this, a slow or hung
-            // peer gets a new thread every 50 ms, all queued on its PeerClient lock, and
-            // the same entries are sent again and again.
             if (in_flight[i]) continue;
             in_flight[i] = true;
             send[i] = true;
@@ -316,12 +314,15 @@ void RaftNode::SendHeartbeats() {
                     AdvanceCommitIndex();
                 }
             } else  {
-                // Follower's log ends at reply.match_index: jump there at once (empty log after a
-                // restart -> 1 round trip). Conflicting tail -> still back off by 1. Never below 1.
+                // Shorter than our match: it restarted with an empty log (no persistence).
+                if (reply.match_index < match_index[i]) {
+                    events->Log("follower_log_lost", "\"peer\":" + std::to_string(peers[i]->Id()) +
+                                ",\"had\":" + std::to_string(match_index[i]) +
+                                ",\"now\":" + std::to_string(reply.match_index));
+                    match_index[i] = reply.match_index;
+                }
                 next_index[i] = std::max(1, std::min(next_index[i] - 1, reply.match_index + 1));
             }
-            // Entries were proposed while this RPC was in flight (or we backed off):
-            // send the next batch now instead of waiting for the next 50 ms beat.
             if (next_index[i] <= LastLogIndex()) next_heartbeat = Clock::now();
         }).detach();
     }
@@ -337,7 +338,7 @@ bool RaftNode::Propose(const std::string &cmd, int &index, int &term) {
         log.push_back(LogEntry{current_term, cmd});
         index = LastLogIndex();
         term = current_term;
-        next_heartbeat = Clock::now();   // replicate now (TimerLoop, <= 10 ms), not at the next 50 ms beat
+        next_heartbeat = Clock::now();   // replicate at the next tick, not the next beat
         events->Log("propose", "\"index\":" + std::to_string(index) + ",\"term\":"  + std::to_string(current_term));
     }
     return true;
@@ -350,13 +351,11 @@ void RaftNode::ApplierLoop() {
         int idx = last_applied + 1;
         std::string cmd = log[idx].command;
         lock.unlock();
-        // Outside the lock: only this thread touches `sm`, and a slow Apply must not
-        // block heartbeats/votes. log[idx] is committed, so it can never be truncated.
         std::string res = sm ? sm->Apply(cmd) : "";
         lock.lock();
         last_applied = idx;
-        results[idx] = res;                                    // picked up by WaitApplied
-        if (idx > RESULTS_KEPT) results.erase(idx - RESULTS_KEPT);   // unclaimed results (followers, timeouts)
+        results[idx] = res;
+        if (idx > RESULTS_KEPT) results.erase(idx - RESULTS_KEPT);
         events->Log("apply", "\"index\":" + std::to_string(idx));
         apply_cv.notify_all();
     }
@@ -377,22 +376,23 @@ DumpLogReply RaftNode::DumpLog() {
     std::lock_guard<std::mutex> lock(mu);
     std::string all;
     for (int i = 1; i <= commit_index; i++) {
-        all += std::to_string(log[i].term) + ":" + log[i].command + "\n";   // separators: (1,"2x") != (12,"x")
+        all += std::to_string(log[i].term) + ":" + log[i].command + "\n";
     }
     DumpLogReply r;
     r.commit_index = commit_index;
     r.hash = std::to_string(std::hash<std::string>{}(all));
     return r;
 }
-// Step 3. Not leader -> tell the client who is. Leader -> append, then block this
-// connection thread until the entry is applied (or 2 s pass / it gets overwritten).
-// No lock here: Propose, WaitApplied and GetStatus each take `mu` themselves.
-ClientReply RaftNode::HandleClientRequest(const std::string &cmd) {
+ClientReply RaftNode::HandleClientRequest(const std::string &cmd_in) {
     ClientReply r;
     int index, term;
+    std::string cmd = cmd_in;
+    if (cmd.rfind("LEASE ", 0) == 0 || cmd.rfind("HEARTBEAT ", 0) == 0) {
+        cmd += " " + std::to_string(NowMs());   // leader's clock goes into the log: Apply stays deterministic
+    }
     if (!Propose(cmd, index, term)) {
         r.status = CLIENT_NOT_LEADER;
-        r.leader_hint = GetStatus().leader_id;   // -1 if unknown (election in progress)
+        r.leader_hint = GetStatus().leader_id;
         return r;
     }
     r.status = WaitApplied(index, term, CLIENT_WAIT_MS, r.result) ? CLIENT_OK : CLIENT_RETRY;

@@ -1,7 +1,4 @@
-// Usage (same peer format as PA3):
-//   ./server <port> <node id> <# peers> (repeat <peer id> <peer ip> <peer port>) [log dir]
-// Example, node 0 of a 3-node local cluster:
-//   ./server 12000 0 2  1 127.0.0.1 12001  2 127.0.0.1 12002  logs
+// ./server <port> <node id> <# peers> (<peer id> <peer ip> <peer port>)... [log dir]
 
 #include <cstdlib>
 #include <iostream>
@@ -22,8 +19,6 @@ static void PrintUsage(const char *prog) {
               << std::endl;
 }
 
-// One thread per incoming connection (like PA3's EngineerThread). A peer keeps
-// its connection open and sends many frames; we answer each one in order.
 static void ConnectionThread(Socket conn, RaftNode *node) {
     int type;
     std::string payload;
@@ -33,14 +28,14 @@ static void ConnectionThread(Socket conn, RaftNode *node) {
             case MSG_REQUEST_VOTE: {
                 RequestVoteArgs args;
                 args.Unmarshal(payload);
-                if (node->IsBlocked(args.candidate_id)) { ok = false; break; }   // partition: drop + close
+                if (node->IsBlocked(args.candidate_id)) { ok = false; break; }
                 ok = SendFrame(conn, MSG_REQUEST_VOTE_REPLY, node->HandleRequestVote(args).Marshal());
                 break;
             }
             case MSG_APPEND_ENTRIES: {
                 AppendEntriesArgs args;
                 args.Unmarshal(payload);
-                if (node->IsBlocked(args.leader_id)) { ok = false; break; }      // partition: drop + close
+                if (node->IsBlocked(args.leader_id)) { ok = false; break; }
                 ok = SendFrame(conn, MSG_APPEND_ENTRIES_REPLY, node->HandleAppendEntries(args).Marshal());
                 break;
             }
@@ -74,8 +69,6 @@ static void ConnectionThread(Socket conn, RaftNode *node) {
                 break;
             }
             case MSG_CLIENT_REQUEST: {
-                // Blocks this connection thread up to ~2 s (WaitApplied); other
-                // connections have their own threads, so Raft RPCs are not delayed.
                 ok = SendFrame(conn, MSG_CLIENT_REPLY, node->HandleClientRequest(payload).Marshal());
                 break;
             }

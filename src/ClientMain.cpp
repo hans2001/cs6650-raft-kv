@@ -1,13 +1,5 @@
-// Load generator for E2 (and later E5 throughput/latency).
-//   ./client <cluster.conf> <threads> <ops_per_thread> <history.jsonl> [keys_per_thread=10] [put_percent=50]
-//
-// Thread t only touches its own keys "r<run>_t<t>_k<j>", so every key has ONE writer.
-// <run> is unique per client run, so a second run on the same cluster does not
-// read values written by the first one (the history would not explain them).
-// Each PUT writes the next integer for that key (1, 2, 3...), so values per key
-// only grow. That makes the E2 check simple (scripts/check_e2.py):
-//   a GET must return >= the last PUT acknowledged before the GET started.
-// Every operation becomes one JSON line in <history.jsonl>.
+// Load generator: ./client <cluster.conf> <threads> <ops_per_thread> <history.jsonl> [keys=10] [put%=50] [max_s]
+// Thread t owns keys r<run>_t<t>_k<j>; PUT values per key are 1, 2, 3... (see scripts/check_e2.py).
 
 #include <algorithm>
 #include <atomic>
@@ -20,23 +12,23 @@
 #include <thread>
 #include <vector>
 
-#include "EventLog.h"   // NowMs
+#include "EventLog.h"
 #include "RaftClient.h"
 
 struct OpRecord {
     int thread;
-    std::string op, key, value;   // value: PUT = written, GET = read ("" = never written)
+    std::string op, key, value;
     long long start_ms, end_ms;
     bool ok;
     int attempts, redirects;
 };
 
 static void Worker(int t, const std::vector<PeerInfo> &nodes, int ops, int keys, int put_pct,
-                   const std::string &run, std::vector<OpRecord> &out) {
+                   const std::string &run, long long stop_ms, std::vector<OpRecord> &out) {
     RaftClient client(nodes, 1000u + static_cast<unsigned>(t));
     std::mt19937 rng(42u + static_cast<unsigned>(t));
     std::vector<int> next_val(keys, 1);
-    for (int i = 0; i < ops; i++) {
+    for (int i = 0; i < ops && NowMs() < stop_ms; i++) {
         int k = static_cast<int>(rng() % keys);
         bool is_put = static_cast<int>(rng() % 100) < put_pct;
         OpRecord r;
@@ -65,7 +57,7 @@ static void Worker(int t, const std::vector<PeerInfo> &nodes, int ops, int keys,
 int main(int argc, char *argv[]) {
     if (argc < 5) {
         std::cerr << "Usage: " << argv[0]
-                  << " <cluster.conf> <threads> <ops_per_thread> <history.jsonl> [keys_per_thread=10] [put_percent=50]"
+                  << " <cluster.conf> <threads> <ops_per_thread> <history.jsonl> [keys_per_thread=10] [put_percent=50] [max_seconds]"
                   << std::endl;
         return 1;
     }
@@ -78,6 +70,7 @@ int main(int argc, char *argv[]) {
     int ops = atoi(argv[3]);
     int keys = argc > 5 ? atoi(argv[5]) : 10;
     int put_pct = argc > 6 ? atoi(argv[6]) : 50;
+    int max_s = argc > 7 ? atoi(argv[7]) : 0;   // 0 = no time limit
     if (threads < 1 || ops < 1 || keys < 1) {
         std::cerr << "ERROR: threads, ops and keys must be >= 1" << std::endl;
         return 1;
@@ -86,9 +79,10 @@ int main(int argc, char *argv[]) {
     std::vector<std::vector<OpRecord>> per_thread(threads);
     long long t0 = NowMs();
     const std::string run = std::to_string(t0 % 100000000);
+    const long long stop_ms = max_s > 0 ? t0 + 1000LL * max_s : (1LL << 62);
     std::vector<std::thread> pool;
     for (int t = 0; t < threads; t++)
-        pool.emplace_back(Worker, t, std::cref(nodes), ops, keys, put_pct, std::cref(run),
+        pool.emplace_back(Worker, t, std::cref(nodes), ops, keys, put_pct, std::cref(run), stop_ms,
                           std::ref(per_thread[t]));
     for (auto &th : pool) th.join();
     long long t1 = NowMs();
