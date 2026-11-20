@@ -428,6 +428,43 @@ int main() {
         CHECK((terms_of(n2->log) == std::vector<int>{0, 1, 3, 4}), "repaired log remembered");
         CHECK(!n2->HandleRequestVote(RV(4, 1, 9, 9)).vote_granted, "no second vote in term 4 after restart");
     }
+    // A power loss keeps only what was fsynced (a kill -9 keeps the page cache, so the
+    // cluster tests cannot show this). Model it: cut the log file back to SyncedSize().
+    auto power_loss = [&](const std::string &d, int node_id, off_t synced) {
+        std::system(("truncate -s " + std::to_string(synced) + " " + d + "/raft_" + std::to_string(node_id) + ".log").c_str());
+    };
+    std::puts("P6 model: a power loss drops entries written but not fsynced");
+    {
+        off_t synced;
+        { Storage s; int t, v; std::vector<LogEntry> l; s.Open(dir, 5, t, v, l);
+          l.push_back(LogEntry{1, "a"}); s.Append(l, 1); s.Sync();
+          l.push_back(LogEntry{1, "b"}); s.Append(l, 2);          // written, not fsynced
+          CHECK(s.Dirty(), "unsynced data pending");
+          synced = s.SyncedSize(); }
+        power_loss(dir, 5, synced);
+        Storage s; int t, v; std::vector<LogEntry> l; s.Open(dir, 5, t, v, l);
+        CHECK(l.size() == 2 && l[1].command == "a", "only the fsynced entry survives");
+    }
+    std::puts("P7 every AppendEntries reply comes after fsync: a power loss right after it loses nothing");
+    {
+        const std::string d7 = dir + "_p7";
+        std::system(("rm -rf " + d7 + " && mkdir -p " + d7).c_str());
+        off_t synced;
+        {
+            Storage s; auto n = MakeNode(2, {0}, 0);
+            n->log.assign(1, LogEntry{});
+            CHECK(n->UseStorage(&s, d7), "fresh storage");
+            auto r = n->HandleAppendEntries(AE(1, 0, 0, {1, 1, 1}, 0));
+            CHECK(r.success && r.match_index == 3, "acknowledged entries 1..3");
+            CHECK(!s.Dirty(), "nothing left unsynced when the reply is returned");
+            synced = s.SyncedSize();
+        }
+        power_loss(d7, 0, synced);
+        Storage s; auto n2 = MakeNode(2, {0}, 0);
+        n2->UseStorage(&s, d7);
+        CHECK(n2->LastLogIndex() == 3, "all 3 acknowledged entries survive the power loss");
+        std::system(("rm -rf " + d7).c_str());
+    }
     std::system(("rm -rf " + dir).c_str());
 
     std::printf("\n%d passed, %d failed\n", passes, fails);

@@ -1,0 +1,12 @@
+<section id="bugs" class="dark">
+<p class="eyebrow">WHAT THE TESTS FOUND</p>
+<h2>Three real bugs, each needing a specific fault sequence</h2>
+<table class="t">
+<tr><th style="width:30%">Bug</th><th style="width:44%">Effect</th><th>Found by</th></tr>
+<tr><td>Deposed leader kept a stale election timer</td><td>On heal it ran for election 9 ms later and evicted the healthy new leader</td><td>Partition test</td></tr>
+<tr><td>Client retried RETRY on the same node</td><td>A leader cut off in a minority never steps down: the client waited forever</td><td>Code walkthrough, then E3</td></tr>
+<tr><td>Restarted follower ignored as “stale”</td><td>Empty log after restart; the leader dropped its smaller replies; commits stopped with 3 of 5 up</td><td>E4</td></tr>
+</table>
+<p class="lead" style="margin-top:40px">None of them shows up on the normal path. All three are now fixed and covered by a test.</p>
+<aside>The most useful part of testing was the bugs. All three needed a specific sequence of faults, and none appears on the normal path. First, a leader that stepped down kept an expired election timer, so after a partition healed it immediately started an election and kicked out the healthy leader. Second, the client retried on the same node after a timeout; a leader stuck in a minority never learns it lost leadership, so the client waited forever. Third, a follower restarted with an empty log, but the leader still believed it had many entries and treated its new replies as stale; with three of five nodes up, the cluster stopped committing.</aside>
+</section>

@@ -62,6 +62,7 @@ bool Storage::Open(const std::string &dir, int id, int &term, int &voted_for, st
     if (fd < 0) return false;
     if (ftruncate(fd, end) != 0) return false;   // drop a torn tail, if any
     if (lseek(fd, end, SEEK_SET) < 0) return false;
+    synced = end;
     return true;
 }
 
@@ -98,4 +99,5 @@ void Storage::Append(const std::vector<LogEntry> &log, int from) {
 void Storage::Sync() {
     if (dirty && fd >= 0) fdatasync(fd);
     dirty = false;
+    synced = end;
 }

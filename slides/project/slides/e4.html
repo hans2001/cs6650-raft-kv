@@ -1,0 +1,7 @@
+<section id="e4">
+<p class="eyebrow">E4 · FAILURES UNDER LOAD</p>
+<h2>Survives 2 of 5 failures; stops at 3, by design</h2>
+<img class="in" src="/_blob/3b08908b75cb452c316834f08789c1d6" alt="KV operations per second over 21 seconds on 5 nodes: about 380 per second; killing the leader and one follower barely changes it; killing a third drops it to zero for about 5 seconds; restarting one node brings it back to about 384" style="width:1420px; height:600px; object-fit:contain">
+<p class="small" style="margin-top:16px">5,467 of 5,467 operations succeeded (they waited, none failed), 0 stale reads, the 3 live nodes hold identical logs.</p>
+<aside>E4 runs four client threads against five nodes. Killing the leader and a follower barely changes throughput, because three of five is still a majority. Killing a third node stops all writes, which is exactly what must happen: with two of five there is no majority, so nothing can be committed safely. When one node restarts, throughput comes back. No acknowledged write was lost and every operation eventually succeeded.</aside>
+</section>

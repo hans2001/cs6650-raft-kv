@@ -119,3 +119,6 @@ Then check "≤ 1 leader per term" from `logs/events_*.jsonl`.
 - Tests: unit P1-P5 (106 total), mutant M7 (vote not persisted) caught; `scripts/e10_local.sh` kills every
   node under load and restarts them: 0 lost writes; chaos now includes kill -9 + restart: 10/10 rounds.
 - Cost on Khoury (`scripts/khoury/e10_perf.sh`): <= 3% below the peak, ~15% at the peak (fdatasync 0.25 ms).
+- Power loss is modelled in unit tests P6/P7 (truncate the log to its size at the last fsync); P7 checks
+  nothing is unsynced when an AppendEntries reply returns; mutant M8 (no fsync before the reply) fails it.
+  kill -9 tests cannot show fsync ordering (the page cache survives a process kill).

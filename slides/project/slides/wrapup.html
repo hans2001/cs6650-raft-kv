@@ -1,0 +1,11 @@
+<section id="wrapup">
+<p class="eyebrow">ACHIEVED · NOT ACHIEVED · LEARNED</p>
+<h2>All seven goals and the stretch goal met</h2>
+<div class="cards">
+<div class="card"><p class="tag">Achieved</p><p>G1–G7: Raft KV and the job layer.<br>S1 persistence: term, vote and log fsynced before replying; whole-cluster crash loses nothing; cost ≤ 3% below peak, ~15% at peak.</p></div>
+<div class="card"><p class="tag">Not done</p><p>Log compaction (snapshots), a non-goal: the log grows without bound. No timeout on a slow-but-alive peer; one RPC in flight per peer limits the damage.</p></div>
+<div class="card"><p class="tag">Learned</p><p>Bugs live in fault combinations. Determinism is a design rule: time, order and retries go into the log. Measure first: one plot turned 50 ms into 10 ms.</p></div>
+</div>
+<p class="lead" style="margin-top:48px">Thank you. Code, scripts and data: github.com/hans2001/cs6650-raft-kv (private)</p>
+<aside>To wrap up: all seven planned goals are met on the Khoury cluster, and so is the stretch goal, persistence: the term, the vote and the log are on disk before a node replies, so even killing every node at once loses no acknowledged write, at a cost of about three percent below the peak. What is left is log compaction, which was a non-goal. What I learned: the bugs were all in fault combinations; determinism has to be designed in; and measuring first made the biggest performance win obvious. Thank you.</aside>
+</section>

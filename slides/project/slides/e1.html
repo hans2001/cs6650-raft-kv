@@ -1,0 +1,14 @@
+<section id="e1">
+<p class="eyebrow">E1 · LEADER FAILOVER</p>
+<h2>A new leader in 171 ms (median), 30 of 30 times</h2>
+<div class="figrow">
+<img src="/_blob/c29fdaab80846bf1613e102fa57557d1" alt="CDF of failover time over 30 runs: min 109 ms, median 171 ms, p90 265 ms, max 379 ms; most runs fall inside the 150 to 300 ms election-timeout band" style="width:1000px; height:594px; object-fit:contain">
+<div class="side">
+<p class="big">171 ms</p>
+<p class="big-label">median failover, kill -9 the leader, 3 nodes</p>
+<p class="lead">p90 265 ms, max 379 ms. Never two leaders in one term.</p>
+<p class="small" style="margin-top:24px">≈ the remaining election timeout (150–300 ms, minus up to 50 ms since the last heartbeat) plus one vote round; the tail is split votes.</p>
+</div>
+</div>
+<aside>E1 kills the leader thirty times on three Khoury machines. Every time a new leader was elected, and no term ever had two leaders. The median failover is 171 milliseconds. That matches the design: a follower notices the leader is gone when its random 150 to 300 millisecond timeout fires, minus the time since the last heartbeat, and then one round of voting. The slowest runs are split votes.</aside>
+</section>

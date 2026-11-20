@@ -27,10 +27,16 @@ public:
     /// fsync of the log file, if anything was written since the last Sync.
     void Sync();
 
+    /// For tests: is anything written but not yet fsynced, and how long was the log
+    /// file at the last fsync (what would survive a power loss)?
+    bool Dirty() const { return dirty; }
+    off_t SyncedSize() const { return synced; }
+
 private:
     std::string meta_path, log_path;
     int fd = -1;
     bool dirty = false;
+    off_t synced = 0;
     std::vector<off_t> offset;   // offset[i] = file offset where entry i starts (index 0 unused)
     off_t end = 0;
 };

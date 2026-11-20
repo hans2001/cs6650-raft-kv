@@ -1,0 +1,12 @@
+<section id="testing" class="dark">
+<p class="eyebrow">HOW I TESTED IT</p>
+<h2>Three layers of tests, all on real failures</h2>
+<table class="t">
+<tr><th style="width:24%">Layer</th><th style="width:46%">What</th><th>Size</th></tr>
+<tr><td>Unit tests</td><td>Raft handlers, commit and vote rules, job state machine, persistence</td><td>112 checks incl. a power-loss model; 8 bug mutants, all caught</td></tr>
+<tr><td>Scenario tests</td><td>E1–E9: kill, partition (no root: per-node block lists), pause, restart, under load</td><td>8 Khoury machines: 5 nodes + 3 client/worker hosts</td></tr>
+<tr><td>Chaos test</td><td>random partitions, heals, pauses, kill -9 + restart from disk, while clients run</td><td>23 rounds, 334 faults</td></tr>
+</table>
+<p class="lead" style="margin-top:48px">Checked every time: ≤ 1 leader per term (event logs) · identical committed logs (hash) · no stale or invented read (client history)</p>
+<aside>I tested at three levels. Unit tests call the Raft handlers directly with crafted inputs; I also re-inserted six real bugs by hand to make sure the tests catch them. Scenario tests are the experiments E1 to E9: kill nodes, partition the network with per-node block lists, which needs no root, pause processes, all under load, on eight Khoury machines. And a chaos test applies random faults. After every run three things are checked: at most one leader per term, identical committed logs, and that no read returned a stale or invented value.</aside>
+</section>

@@ -1,0 +1,21 @@
+<section id="arch" class="alt">
+<p class="eyebrow">DESIGN</p>
+<h2>Two layers: Raft underneath, a job table on top</h2>
+<div style="display:flex; gap:64px; align-items:center; flex:1">
+<div style="display:flex; flex-direction:column; gap:24px; width:420px">
+<div class="box in" style="--i:0"><p><b>Clients</b><br>PUT / GET</p></div>
+<div class="box in" style="--i:1"><p><b>Workers</b><br>LEASE · HEARTBEAT · COMPLETE</p></div>
+<div class="box in" style="--i:2"><p><b>jobctl</b><br>SUBMIT · STATS</p></div>
+</div>
+<p class="lead" style="width:110px; text-align:center; font-size:44px">→</p>
+<div style="display:flex; flex-direction:column; gap:24px; flex:1">
+<div class="box leader in" style="--i:3"><p><b>Leader</b>: appends each command to its log, replicates it, commits on a majority</p></div>
+<div style="display:flex; gap:24px">
+<div class="box in" style="--i:4; flex:1"><p>Follower</p></div>
+<div class="box in" style="--i:5; flex:1"><p>Follower</p></div>
+</div>
+<div class="card in" style="--i:6"><p><b>Every node</b>: committed log → applier → state machine (KV map + job table). Same log, same order, deterministic apply → same state everywhere.</p></div>
+</div>
+</div>
+<aside>Clients, workers and the job submitter all send plain text commands to the cluster. Followers redirect them to the leader. The leader appends each command to its log and replicates it; once a majority has it, it is committed, and every node applies it to its own state machine in log order. Because every node applies the same log in the same order, and apply is deterministic, every node ends with the same KV map and the same job table. That is why a new leader can continue exactly where the old one stopped.</aside>
+</section>

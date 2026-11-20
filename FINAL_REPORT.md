@@ -65,7 +65,7 @@ SUBMIT -> PENDING --LEASE--> LEASED --COMPLETE (holder)--> DONE
 | `RaftClient` | client library: leader hints, retries, timeouts |
 | `server`, `ctl`, `client`, `worker`, `jobctl` | node, control tool, KV load generator, job worker, job submitter/stats |
 | `Storage` | term, vote and log on disk (S1) |
-| `tests/raft_unit_test.cpp` | 106 unit checks (Raft handlers, commit and vote rules, job state machine, persistence) |
+| `tests/raft_unit_test.cpp` | 112 unit checks (Raft handlers, commit and vote rules, job state machine, persistence, power-loss model) |
 | `scripts/` | local experiments (E2–E4, Layer 2, chaos), Khoury launcher and experiments (`scripts/khoury/`), checkers, plots |
 
 **Performance changes after measuring.** The first version sent a new entry only with the next 50 ms heartbeat, so every request waited ~50 ms. Changes: `Propose` triggers replication at the next 10 ms timer tick; one AppendEntries in flight per peer (no thread pile-up on a slow peer; entries proposed meanwhile go out as one batch); the next batch is sent as soon as a reply arrives; at most 500 entries per AppendEntries. Local result with 16 client threads: 291 → 1,589 ops/s, p50 52 → 10 ms.
@@ -113,7 +113,9 @@ Near-linear: 8.7 → 133 jobs/s from 1 to 16 workers, 83–88 % of ideal. The ga
 | ops/s, fsync | 95 | 1,529 | 6,097 | 8,425 | 8,377 |
 | cost | 3 % | 3 % | 3 % | 15 % | 14 % |
 
-Batching keeps it small: one fdatasync covers every entry of a 10 ms tick. The Khoury VMs' `/tmp` is xfs on a fast virtual disk (fdatasync ≈ 0.25 ms measured), so a slower disk would cost more.
+Batching keeps it small: one fdatasync covers every entry of a 10 ms tick.
+
+**What these tests do and do not show.** `kill -9` kills a process, not the machine: data written but not yet fsynced is still in the OS page cache and reaches the disk anyway. So E10 and the chaos runs check that state is written and reloaded correctly, but they cannot show that fsync happens at the right moment. A real power loss could not be produced on Khoury, so it is covered by a model in the unit tests: a "power loss" truncates the log file to its size at the last fsync, and the tests check that (P7) nothing is left unsynced when an AppendEntries reply is returned and every acknowledged entry survives the cut. Removing the fsync before the reply (mutant M8) makes both checks fail. Term and vote are fsynced inside every save, before the reply. The Khoury VMs' `/tmp` is xfs on a fast virtual disk (fdatasync ≈ 0.25 ms measured), so a slower disk would cost more.
 
 **Correctness summary.**
 
@@ -125,7 +127,7 @@ Batching keeps it small: one fdatasync covers every entry of a 10 ms tick. The K
 | E6–E8 Jobs | Khoury | 2 workers killed, 1 paused past lease, leader killed | 600/600 exactly once, late result DUP |
 | E10 Whole-cluster crash | local | all 3 nodes killed under load, restarted | 0 lost writes, logs recovered and identical |
 | Chaos | local | 23 rounds, 334 random faults under load: partitions, heals, pauses; in the last 10 rounds also kill -9 + restart from disk | 0 violations, ≤ 1 leader per term, converge after heal |
-| Unit tests | — | 106 checks; 7 hand-made mutants of core rules | all pass; every mutant is caught |
+| Unit tests | — | 112 checks, incl. a power-loss model for fsync ordering; 8 hand-made mutants of core rules | all pass; every mutant is caught |
 
 **Bugs found by testing** (each fixed and covered by a test):
 1. A leader that stepped down did not reset its election timer, so on heal the old leader started an election ~9 ms later and evicted the healthy new leader (found by the partition test).
@@ -134,6 +136,7 @@ Batching keeps it small: one fdatasync covers every entry of a 10 ms tick. The K
 
 ## 6. What was not achieved / limitations
 - **No log compaction (snapshots)** (a non-goal): the log file and the in-memory log grow without bound, and a restarted node replays the whole log; fine for the experiment sizes here (thousands of entries).
+- **No real power-loss test:** crash tests use `kill -9` (process death), which keeps unsynced data in the page cache; fsync ordering is checked only by the unit-test model above, not by cutting power to a machine.
 - **fsync under the Raft lock:** persistence happens while holding `mu` (it must finish before the reply), so a slow disk would also delay heartbeats; measured cost is small on the Khoury disks.
 - **No timeout on a slow-but-alive peer** (`PeerClient`): a hung peer blocks one replication thread until it answers; "one RPC in flight per peer" bounds the damage to one thread.
 - **E5 at 512 threads** may be limited by the client machine, not the cluster.

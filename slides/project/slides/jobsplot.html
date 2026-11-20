@@ -1,0 +1,7 @@
+<section id="jobsplot" class="alt">
+<p class="eyebrow">E6–E8 · JOBS UNDER FAILURES</p>
+<h2>600 of 600 jobs, each accepted exactly once</h2>
+<img class="in" src="/_blob/3148301ec32a4a9386a4c1fc73cf3b7b" alt="Jobs completed per second over 23 seconds with 8 workers on 5 nodes: about 30 to 37 per second, about 22 after two workers are killed and one is paused, back to about 28 after the paused worker resumes; killing the Raft leader at 9 seconds leaves no visible dip" style="width:1420px; height:600px; object-fit:contain">
+<p class="small" style="margin-top:16px">Killed workers’ leases expired and their jobs were redone by others; the paused worker’s late result was answered DUP; the leader crash is invisible at 1 s resolution (failover ≈ 170 ms).</p>
+<aside>This is the headline experiment: six hundred jobs, eight workers on three machines, five Raft nodes. At four and a half seconds I kill two workers, then pause a third for four seconds, longer than its lease, then kill the Raft leader, then resume the paused worker. Throughput follows the number of live workers. The killed workers’ jobs come back after their leases expire. The paused worker wakes up and reports a job that someone else already finished; it gets DUP. In the end all six hundred jobs are done and every job was accepted exactly once.</aside>
+</section>

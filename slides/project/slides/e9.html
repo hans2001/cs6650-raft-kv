@@ -1,0 +1,14 @@
+<section id="e9">
+<p class="eyebrow">E9 · SCALING WORKERS</p>
+<h2>Job throughput grows linearly with workers</h2>
+<div class="figrow">
+<img src="/_blob/bb6dbab22b904bfbef038b8b67dd3273" alt="Jobs per second against workers 1 to 16, 100 ms jobs, 3 nodes: measured 8.7, 17, 35, 68, 133 jobs per second against an ideal of 10, 20, 40, 80, 160" style="width:1000px; height:594px; object-fit:contain">
+<div class="side">
+<p class="big">133/s</p>
+<p class="big-label">with 16 workers, 83% of ideal</p>
+<p class="lead">Each job costs 2 Raft round trips (LEASE, COMPLETE) ≈ 15 ms on top of its 100 ms: 100 / 115 ≈ 87%.</p>
+<p class="small" style="margin-top:24px">The leader is not a bottleneck up to 16 workers.</p>
+</div>
+</div>
+<aside>E9 adds workers from one to sixteen with hundred-millisecond jobs. Throughput grows linearly, from 8.7 to 133 jobs per second, at about 85 percent of ideal. The missing 15 percent is explained by the two Raft round trips each job needs, one for LEASE and one for COMPLETE, about 15 milliseconds on top of the job itself. Up to sixteen workers the leader is not the bottleneck.</aside>
+</section>
