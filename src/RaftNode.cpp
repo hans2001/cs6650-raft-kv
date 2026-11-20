@@ -25,6 +25,7 @@ RaftNode::RaftNode(int id_, const std::vector<PeerInfo> &peer_infos, EventLog *e
 void RaftNode::Start() {
     events->Log("start", "\"peers\":" + std::to_string(peers.size()));
     std::thread(&RaftNode::TimerLoop, this).detach();
+    std::thread(&RaftNode::ApplierLoop, this).detach();
 }
 
 // =============================================================================
@@ -158,8 +159,10 @@ AppendEntriesReply RaftNode::HandleAppendEntries(const AppendEntriesArgs &args) 
     const int last_new = prev + args.entries.size();
     reply.match_index = last_new;
     
-    if (args.leader_commit > commit_index) commit_index = min(args.leader_commit, last_new);
-
+    if (args.leader_commit > commit_index) { 
+        commit_index = min(args.leader_commit, last_new);
+        apply_cv.notify_all();
+    }
     reply.success = true;
     return reply;
 }
@@ -233,6 +236,7 @@ void RaftNode::AdvanceCommitIndex() {
         }
         if (count >= Majority()) {
             commit_index = N;
+            apply_cv.notify_all();
             events->Log("commit", "\"index\":" + std::to_string(N));
             break;
         }
@@ -300,3 +304,26 @@ bool RaftNode::Propose(const std::string &cmd, int &index, int &term) {
     return true;
 }
 
+void RaftNode::ApplierLoop() {
+    std::unique_lock<std::mutex> lock(mu);
+    while (true) {
+        apply_cv.wait(lock, [this]{ return last_applied < commit_index; });
+        int idx = last_applied + 1;
+        std::string cmd = log[idx].command;
+        lock.unlock();
+
+        lock.lock();
+        last_applied = idx;
+        events->Log("apply", "\"index\":" + std::to_string(idx));
+        apply_cv.notify_all();
+    }
+}
+
+bool RaftNode::WaitApplied(int index, int term, int timeout_ms, std::string &result) {
+    std::unique_lock<std::mutex> lock(mu);
+    bool ok = apply_cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [&]{ return last_applied >= index; });
+    if (!ok) return false;
+    if (log[index].term != term) return false;
+    result = "";
+    return true;
+}

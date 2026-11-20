@@ -173,6 +173,48 @@ int main() {
         CHECK(n->commit_index == 3, "commit stays 3");
     }
 
+    std::puts("W1 WaitApplied: already applied, same term -> true");
+    {
+        auto n = MakeNode(2, {0, 1, 3, 3}, 3);
+        n->commit_index = 3; n->last_applied = 3;
+        std::string res = "x";
+        CHECK(n->WaitApplied(3, 3, 100, res) && res.empty(), "true, result empty");
+    }
+    std::puts("W2 WaitApplied: slot overwritten by another term -> false");
+    {
+        auto n = MakeNode(2, {0, 1, 4}, 4);   // Propose had returned (2, 3); slot 2 is now term 4
+        n->commit_index = 2; n->last_applied = 2;
+        std::string res;
+        CHECK(!n->WaitApplied(2, 3, 100, res), "false");
+    }
+    std::puts("W3 WaitApplied: never applied -> false after timeout");
+    {
+        auto n = MakeNode(2, {0, 3, 3}, 3);
+        std::string res;
+        auto t0 = std::chrono::steady_clock::now();
+        bool ok = n->WaitApplied(2, 3, 200, res);
+        long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+        CHECK(!ok, "false");
+        CHECK(ms >= 190 && ms < 1000, "returned after ~200 ms");
+    }
+    std::puts("W4 WaitApplied: woken by notify when applier catches up");
+    {
+        auto n = MakeNode(2, {0, 3, 3}, 3);
+        std::thread t([&] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            std::lock_guard<std::mutex> lk(n->mu);
+            n->commit_index = 2; n->last_applied = 2;
+            n->apply_cv.notify_all();
+        });
+        std::string res;
+        auto t0 = std::chrono::steady_clock::now();
+        bool ok = n->WaitApplied(2, 3, 2000, res);
+        long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+        t.join();
+        CHECK(ok, "true");
+        CHECK(ms < 1000, "woke well before the 2000 ms timeout");
+    }
+
     std::printf("\n%d passed, %d failed\n", passes, fails);
     return fails ? 1 : 0;
 }

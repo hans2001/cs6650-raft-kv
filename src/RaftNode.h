@@ -7,6 +7,7 @@
 #include <mutex>
 #include <random>
 #include <vector>
+#include <condition_variable>
 
 #include "EventLog.h"
 #include "PeerClient.h"
@@ -43,6 +44,7 @@ public:
 
     // Called by connection threads when a client sends a command.
     bool Propose(const std::string &cmd, int &index, int &term);
+    bool WaitApplied(int index, int term, int timeout_ms, std::string &result);
 
 private:
     using Clock = std::chrono::steady_clock;
@@ -68,6 +70,7 @@ private:
     // ---- leader-only state (reinitialized in BecomeLeader) -----------------
     std::vector<int> next_index;     // indexed like `peers`
     std::vector<int> match_index;
+    std::condition_variable apply_cv;
 
     // ---- timers --------------------------------------------------------------
     Clock::time_point election_deadline;
@@ -94,6 +97,7 @@ private:
     void BecomeLeader();             // caller holds mu
 
     void AdvanceCommitIndex();       // caller holds mu
+    void ApplierLoop();
 };
 
 #endif
