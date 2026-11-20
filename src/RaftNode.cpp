@@ -372,14 +372,16 @@ bool RaftNode::WaitApplied(int index, int term, int timeout_ms, std::string &res
     return true;
 }
 
-DumpLogReply RaftNode::DumpLog() {
+DumpLogReply RaftNode::DumpLog(int upto) {
     std::lock_guard<std::mutex> lock(mu);
+    int last = (upto > 0 && upto < commit_index) ? upto : commit_index;
     std::string all;
-    for (int i = 1; i <= commit_index; i++) {
+    for (int i = 1; i <= last; i++) {
         all += std::to_string(log[i].term) + ":" + log[i].command + "\n";
     }
     DumpLogReply r;
     r.commit_index = commit_index;
+    r.hashed_upto = last;
     r.hash = std::to_string(std::hash<std::string>{}(all));
     return r;
 }

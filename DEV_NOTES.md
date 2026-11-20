@@ -100,3 +100,13 @@ Then check "≤ 1 leader per term" from `logs/events_*.jsonl`.
   then checks E2, <= 1 leader per term, convergence after heal, and a write probe. Failing rounds are copied
   to `chaos_fail/seed_<n>/` (rerun with the same seed). No kill/restart in chaos: without persistence that
   can lose data by design.
+
+## Layer 2 (2026-11-20)
+- Job state machine (`StateMachine::ApplyJob`, Hans): SUBMIT / LEASE / HEARTBEAT / COMPLETE / EXPIRE / STATS,
+  spec in StateMachine.h, unit tests J1-J9 (92/92 pass). Leader appends its clock to LEASE/HEARTBEAT;
+  LeaseCheckerLoop proposes `EXPIRE <now>` every 500 ms. Programs: `./worker`, `./jobctl submit|stats`.
+- `scripts/jobs_local.sh [jobs] [work_ms] [workers] [nodes]`: kill 2 workers (E6), SIGSTOP a worker past its
+  lease so its COMPLETE is late (E7), kill the Raft leader (E8). 300 jobs, 8 workers: done=300, every job
+  accepted exactly once (300/300), the late COMPLETE answered DUP; passes on 3 and 5 nodes.
+- Because EXPIRE keeps the log growing, nodes are compared at a common index:
+  `ctl ... dumplog [upto]` and `scripts/check_hashes.sh <conf>` (used by e3/e4/jobs/chaos).

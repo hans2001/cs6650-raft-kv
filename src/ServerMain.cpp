@@ -65,7 +65,7 @@ static void ConnectionThread(Socket conn, RaftNode *node) {
                 break;
             }
             case MSG_DUMP_LOG: {
-                ok = SendFrame(conn, MSG_DUMP_LOG_REPLY, node->DumpLog().Marshal());
+                ok = SendFrame(conn, MSG_DUMP_LOG_REPLY, node->DumpLog(atoi(payload.c_str())).Marshal());
                 break;
             }
             case MSG_CLIENT_REQUEST: {

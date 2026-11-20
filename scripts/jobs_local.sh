@@ -31,7 +31,7 @@ mark "all done"; sleep 1
 for w in $(seq 3 $NW); do kill "$(cat logs/worker_$w.pid)" 2>/dev/null; done; sleep 0.5
 
 echo "--- stats: $s"
-for i in $(seq 0 $((N-1))); do echo "node$i $(timeout 3 ./src/ctl 127.0.0.1 $((12000+i)) dumplog 2>/dev/null || echo DOWN)"; done
+bash scripts/check_hashes.sh $CONF
 python3 scripts/analyze.py check logs
 python3 - "$NJ" <<'PY'
 import json, glob, sys, collections

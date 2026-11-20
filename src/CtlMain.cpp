@@ -1,4 +1,4 @@
-// ./ctl <ip> <port> status | propose "<cmd>" | dumplog | block <id>... | unblock
+// ./ctl <ip> <port> status | propose "<cmd>" | dumplog [upto] | block <id>... | unblock
 
 #include <cstdlib>
 #include <iostream>
@@ -11,7 +11,7 @@
 
 int main(int argc, char *argv[]) {
     if (argc < 4) {
-        std::cerr << "Usage: " << argv[0] << " <ip> <port> status | propose <cmd> | dumplog | block <id>... | unblock" << std::endl;
+        std::cerr << "Usage: " << argv[0] << " <ip> <port> status | propose <cmd> | dumplog [upto] | block <id>... | unblock" << std::endl;
         return 1;
     }
     Socket sock;
@@ -42,13 +42,14 @@ int main(int argc, char *argv[]) {
         if (r.ok) std::cout << "ok index=" << r.index << " term=" << r.term << std::endl;
         else std::cout << "not_leader leader=" << r.leader_id << std::endl;
     } else if (cmd == "dumplog") {
-        if (!SendFrame(sock, MSG_DUMP_LOG, "") || !RecvFrame(sock, type, buf) || type != MSG_DUMP_LOG_REPLY) {
+        std::string upto = argc > 4 ? argv[4] : "";
+        if (!SendFrame(sock, MSG_DUMP_LOG, upto) || !RecvFrame(sock, type, buf) || type != MSG_DUMP_LOG_REPLY) {
             std::cout << argv[1] << ":" << argv[2] << " NO_REPLY" << std::endl;
             return 2;
         }
         DumpLogReply d;
         d.Unmarshal(buf);
-        std::cout << "commit=" << d.commit_index << " hash=" << d.hash << std::endl;
+        std::cout << "commit=" << d.commit_index << " upto=" << d.hashed_upto << " hash=" << d.hash << std::endl;
     } else if (cmd == "block" || cmd == "unblock") {
         BlockArgs b;
         for (int i = 4; i < argc; i++) b.peer_ids.push_back(atoi(argv[i]));
@@ -60,7 +61,7 @@ int main(int argc, char *argv[]) {
         std::cout << "ok" << std::endl;
     } else {
         std::cerr << "Usage: " << argv[0]
-                  << " <ip> <port> status | propose '<cmd>' | dumplog | block <id>... | unblock" << std::endl;
+                  << " <ip> <port> status | propose '<cmd>' | dumplog [upto] | block <id>... | unblock" << std::endl;
         return 1;
     }
     return 0;

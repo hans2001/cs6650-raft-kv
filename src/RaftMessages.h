@@ -100,6 +100,7 @@ struct ProposeReply {
 
 struct DumpLogReply {
     int commit_index = 0;
+    int hashed_upto = 0;
     std::string hash;
 
     std::string Marshal() const;

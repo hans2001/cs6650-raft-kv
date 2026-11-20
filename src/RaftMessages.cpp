@@ -122,6 +122,7 @@ void ProposeReply::Unmarshal(const std::string &b) {
 std::string DumpLogReply::Marshal() const {
     std::string b;
     PutInt(b, commit_index);
+    PutInt(b, hashed_upto);
     PutString(b, hash);
     return b;
 }
@@ -129,6 +130,7 @@ std::string DumpLogReply::Marshal() const {
 void DumpLogReply::Unmarshal(const std::string &b) {
     size_t o = 0;
     commit_index = GetInt(b, o);
+    hashed_upto = GetInt(b, o);
     hash = GetString(b, o);
 }
 std::string ClientReply::Marshal() const {

@@ -35,7 +35,7 @@ wait $CP; sleep 1
 mark end
 
 echo "--- status:"; scripts/status.sh $N 2>/dev/null
-for i in $(seq 0 $((N-1))); do echo "node$i $(timeout 3 ./src/ctl 127.0.0.1 $((12000+i)) dumplog 2>/dev/null || echo DOWN)"; done
+bash scripts/check_hashes.sh cluster_local5.conf
 echo "--- client:"; cat logs/client.out
 python3 scripts/check_e2.py logs/histE4.jsonl --allow-failed
 python3 scripts/analyze.py leaders logs; python3 scripts/analyze.py check logs

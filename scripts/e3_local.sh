@@ -19,7 +19,7 @@ echo "--- during partition:"; scripts/status.sh
 bash scripts/heal.sh cluster_local.conf
 wait $CP; sleep 1
 echo "--- after heal:"; scripts/status.sh
-for i in 0 1 2; do echo "node$i $(./src/ctl 127.0.0.1 $((12000+i)) dumplog)"; done
+bash scripts/check_hashes.sh cluster_local.conf
 echo "--- client:"; cat logs/client.out
 python3 scripts/check_e2.py logs/histE3.jsonl
 python3 scripts/analyze.py leaders logs; python3 scripts/analyze.py check logs

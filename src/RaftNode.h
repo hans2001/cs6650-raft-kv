@@ -45,9 +45,10 @@ public:
     RequestVoteReply HandleRequestVote(const RequestVoteArgs &args);
     AppendEntriesReply HandleAppendEntries(const AppendEntriesArgs &args);
 
-    /// Control: role/term/leader, and a hash of the committed prefix.
+    /// Control: role/term/leader, and a hash of the committed prefix log[1..min(upto, commit)]
+    /// (upto <= 0: whole committed prefix), so nodes can be compared at the same index.
     StatusReply GetStatus();
-    DumpLogReply DumpLog();
+    DumpLogReply DumpLog(int upto = 0);
 
     /// Leader only: append `cmd`; returns its (index, term). False if not leader.
     bool Propose(const std::string &cmd, int &index, int &term);

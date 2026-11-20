@@ -48,7 +48,10 @@ for ((r = 0; r < ROUNDS; r++)); do
     converged=no
     for t in $(seq 1 15); do
         sleep 1
-        d=$(dumps); if ! grep -q DOWN <<<"$d" && [[ $(sort -u <<<"$d" | wc -l) -eq 1 ]]; then converged=yes; break; fi
+        # converged = all nodes up, same log at a common index, commits within 10 of each other
+        d=$(bash scripts/check_hashes.sh $CONF); hrc=$?
+        spread=$(grep -o 'commit=[0-9]*' <<<"$d" | cut -d= -f2 | sort -n | sed -n '1p;$p' | paste -sd' ' | awk '{print $2-$1}')
+        if [[ $hrc -eq 0 ]] && ! grep -q DOWN <<<"$d" && [[ ${spread:-99} -le 10 ]]; then converged=yes; break; fi
     done
     timeout 30 ./src/client $CONF 1 20 logs/probe.jsonl > logs/probe.out 2>&1; probe=$?
     e2=$(python3 scripts/check_e2.py logs/hist.jsonl --allow-failed); e2rc=$?
