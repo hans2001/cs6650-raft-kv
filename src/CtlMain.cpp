@@ -1,5 +1,5 @@
 // Control tool for monitoring / the demo.
-//   ./ctl <ip> <port> status
+//   ./ctl <ip> <port> status | propose "<cmd>" | dumplog | block <id>... | unblock
 // Prints one line: node role term leader last_log_index commit_index
 
 #include <cstdlib>
@@ -13,7 +13,7 @@
 
 int main(int argc, char *argv[]) {
     if (argc < 4) {
-        std::cerr << "Usage: " << argv[0] << " <ip> <port> status | propose '<cmd>' " << std::endl;
+        std::cerr << "Usage: " << argv[0] << " <ip> <port> status | propose <cmd> | dumplog | block <id>... | unblock" << std::endl;
         return 1;
     }
     Socket sock;
@@ -51,8 +51,19 @@ int main(int argc, char *argv[]) {
         DumpLogReply d;
         d.Unmarshal(buf);
         std::cout << "commit=" << d.commit_index << " hash=" << d.hash << std::endl;
-    }  else { 
-        std::cerr << "Usage: " << argv[0] << " <ip> <port> status | propose '<cmd>' " << std::endl;
+    } else if (cmd == "block" || cmd == "unblock") {
+        // block <id> [<id>...]: this node stops talking to those peers (replaces the set).
+        BlockArgs b;
+        for (int i = 4; i < argc; i++) b.peer_ids.push_back(atoi(argv[i]));
+        int msg = (cmd == "block") ? MSG_BLOCK : MSG_UNBLOCK;
+        if (!SendFrame(sock, msg, b.Marshal()) || !RecvFrame(sock, type, buf) || type != MSG_CONTROL_ACK) {
+            std::cout << argv[1] << ":" << argv[2] << " NO_REPLY" << std::endl;
+            return 2;
+        }
+        std::cout << "ok" << std::endl;
+    } else {
+        std::cerr << "Usage: " << argv[0]
+                  << " <ip> <port> status | propose '<cmd>' | dumplog | block <id>... | unblock" << std::endl;
         return 1;
     }
     return 0;

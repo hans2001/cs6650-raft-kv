@@ -9,6 +9,7 @@
 #include <vector>
 #include <condition_variable>
 #include <map>
+#include <set>
 
 #include "EventLog.h"
 #include "PeerClient.h"
@@ -60,7 +61,17 @@ public:
     // Call once before Start(). ApplierLoop hands committed commands to `s`.
     void SetStateMachine(StateMachine *s) { sm = s; }
 
+    // Step 4: simulated network partition (no root needed). A blocked peer is
+    // unreachable in BOTH directions: our RPCs to it fail at once (CallXxx), and
+    // ServerMain drops its RequestVote/AppendEntries by closing the connection.
+    // Own lock (block_mu), never `mu`, so ServerMain can check it cheaply.
+    void SetBlocked(const std::vector<int> &peer_ids);   // replaces the set; empty = heal
+    bool IsBlocked(int peer_id);
+
 private:
+    std::mutex block_mu;
+    std::set<int> blocked;           // protected by block_mu (not mu)
+
     StateMachine *sm = nullptr;      // not owned; set before Start(), only ApplierLoop uses it
     std::map<int, std::string> results;   // log index -> Apply() result, taken by WaitApplied
     std::vector<bool> in_flight;     // per peer: an AppendEntries is still waiting for its reply

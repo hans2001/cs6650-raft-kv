@@ -33,13 +33,27 @@ static void ConnectionThread(Socket conn, RaftNode *node) {
             case MSG_REQUEST_VOTE: {
                 RequestVoteArgs args;
                 args.Unmarshal(payload);
+                if (node->IsBlocked(args.candidate_id)) { ok = false; break; }   // partition: drop + close
                 ok = SendFrame(conn, MSG_REQUEST_VOTE_REPLY, node->HandleRequestVote(args).Marshal());
                 break;
             }
             case MSG_APPEND_ENTRIES: {
                 AppendEntriesArgs args;
                 args.Unmarshal(payload);
+                if (node->IsBlocked(args.leader_id)) { ok = false; break; }      // partition: drop + close
                 ok = SendFrame(conn, MSG_APPEND_ENTRIES_REPLY, node->HandleAppendEntries(args).Marshal());
+                break;
+            }
+            case MSG_BLOCK: {
+                BlockArgs args;
+                args.Unmarshal(payload);
+                node->SetBlocked(args.peer_ids);
+                ok = SendFrame(conn, MSG_CONTROL_ACK, "");
+                break;
+            }
+            case MSG_UNBLOCK: {
+                node->SetBlocked({});
+                ok = SendFrame(conn, MSG_CONTROL_ACK, "");
                 break;
             }
             case MSG_STATUS: {

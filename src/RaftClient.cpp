@@ -92,8 +92,11 @@ bool RaftClient::Do(const std::string &cmd, std::string &result, int total_timeo
             }
             continue;
         }
-        // CLIENT_RETRY: timed out or overwritten. Same node may be fine now; if it
-        // lost leadership, the next try answers NOT_LEADER with a hint.
+        // CLIENT_RETRY: timed out or overwritten. Do NOT retry the same node: a leader
+        // cut off in a minority partition still thinks it is leader (it never hears a
+        // higher term) and would time out forever. Another node either is the leader
+        // or answers NOT_LEADER with a hint to the real one.
+        MoveTo(next);
         std::this_thread::sleep_for(std::chrono::milliseconds(BACKOFF_MS));
     }
     return false;

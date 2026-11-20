@@ -66,3 +66,14 @@ Then check "≤ 1 leader per term" from `logs/events_*.jsonl`.
 - Spontaneous election seen once (1 of 4 benchmark runs on /mnt/c, before the async event log); both
   followers timed out in the same ms, so the leader stalled ~200 ms. Unverified cause: event-log flush
   under `mu` on /mnt/c. Watch for it on Khoury (NFS home): put `logs/` on local disk (/tmp) there.
+
+## Step 4 (2026-11-20)
+- Partition without root: `scripts/partition.sh <conf> <ids...>` / `scripts/heal.sh <conf>` (node block lists;
+  a blocked peer's RPCs fail both ways; clients are not blocked). `python3 scripts/analyze.py check logs`
+  = at most one leader per term.
+- Bug found by the partition test, fixed by Hans: `BecomeFollower` did not reset the election timer, so a
+  deposed leader started an election ~9 ms after stepping down and evicted the healthy new leader.
+- RaftClient: on RETRY move to the next node (a minority leader still thinks it leads and would time out forever).
+- E3 (`scripts/e3_local.sh`): old leader got 5 entries while isolated (idx 199-203, term 1), 0 commits in the
+  minority; after heal all 3 nodes commit=1200 with the same hash; client 1200/1200 ok, 0 E2 violations;
+  4 ops hit the minority leader and recovered after the 2 s timeout (slowest 2058 ms).

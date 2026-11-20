@@ -16,6 +16,9 @@ enum MsgType {
     MSG_PROPOSE_REPLY        = 13,
     MSG_DUMP_LOG             = 14,
     MSG_DUMP_LOG_REPLY       = 15,
+    MSG_BLOCK                = 16,   // control (step 4): BlockArgs, simulate a partition
+    MSG_UNBLOCK              = 17,   // control: empty payload, heal
+    MSG_CONTROL_ACK          = 18,   // reply to BLOCK / UNBLOCK
     MSG_CLIENT_REQUEST       = 20,   // payload = command text, e.g. "PUT k v" / "GET k"
     MSG_CLIENT_REPLY         = 21,   // ClientReply
 };
@@ -101,6 +104,14 @@ struct ProposeReply {
 struct DumpLogReply {
     int commit_index = 0;
     std::string hash;
+
+    std::string Marshal() const;
+    void Unmarshal(const std::string &buf);
+};
+
+// ---- Block (step 4): the node stops talking to these peer ids ----------------
+struct BlockArgs {
+    std::vector<int> peer_ids;   // replaces the node's whole blocked set
 
     std::string Marshal() const;
     void Unmarshal(const std::string &buf);

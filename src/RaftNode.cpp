@@ -64,9 +64,25 @@ void RaftNode::TimerLoop() {
     }
 }
 
+void RaftNode::SetBlocked(const std::vector<int> &peer_ids) {
+    std::string ids;
+    {
+        std::lock_guard<std::mutex> lock(block_mu);
+        blocked = std::set<int>(peer_ids.begin(), peer_ids.end());
+        for (int p : blocked) ids += (ids.empty() ? "" : ",") + std::to_string(p);
+    }
+    events->Log("blocked", "\"peers\":[" + ids + "]");
+}
+
+bool RaftNode::IsBlocked(int peer_id) {
+    std::lock_guard<std::mutex> lock(block_mu);
+    return blocked.count(peer_id) > 0;
+}
+
 bool RaftNode::CallRequestVote(PeerClient &peer, const RequestVoteArgs &args, RequestVoteReply &reply) {
     int type;
     std::string buf;
+    if (IsBlocked(peer.Id())) return false;   // simulated partition: "cannot reach"
     if (!peer.Call(MSG_REQUEST_VOTE, args.Marshal(), type, buf)) return false;
     if (type != MSG_REQUEST_VOTE_REPLY) return false;
     reply.Unmarshal(buf);
@@ -76,6 +92,7 @@ bool RaftNode::CallRequestVote(PeerClient &peer, const RequestVoteArgs &args, Re
 bool RaftNode::CallAppendEntries(PeerClient &peer, const AppendEntriesArgs &args, AppendEntriesReply &reply) {
     int type;
     std::string buf;
+    if (IsBlocked(peer.Id())) return false;   // simulated partition: "cannot reach"
     if (!peer.Call(MSG_APPEND_ENTRIES, args.Marshal(), type, buf)) return false;
     if (type != MSG_APPEND_ENTRIES_REPLY) return false;
     reply.Unmarshal(buf);
@@ -177,6 +194,7 @@ void RaftNode::BecomeFollower(int term) {
         voted_for = -1;
     }
     events->Log("became_follower", "\"term\":" + std::to_string(current_term));
+    ResetElectionTimer();
 }
 
 void RaftNode::BecomeLeader() {

@@ -145,3 +145,17 @@ void ClientReply::Unmarshal(const std::string &b) {
     leader_hint = GetInt(b, o);
     result = GetString(b, o);
 }
+
+std::string BlockArgs::Marshal() const {
+    std::string b;
+    PutInt(b, static_cast<int>(peer_ids.size()));
+    for (int p : peer_ids) PutInt(b, p);
+    return b;
+}
+
+void BlockArgs::Unmarshal(const std::string &b) {
+    size_t o = 0;
+    int n = GetInt(b, o);
+    peer_ids.clear();
+    for (int i = 0; i < n; i++) peer_ids.push_back(GetInt(b, o));
+}
