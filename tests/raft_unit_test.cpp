@@ -12,6 +12,7 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 #define private public
 #include "RaftNode.h"
@@ -371,6 +372,63 @@ int main() {
               sm.Apply("HEARTBEAT w1 x 5") == "ERR" && sm.Apply("COMPLETE w1") == "ERR", "missing/bad fields");
         CHECK(sm.Apply("STATS") == "pending=1 leased=0 done=0 dup=0", "state unchanged");
     }
+
+    // ---- S1: persistence ----
+    const std::string dir = "/tmp/raftq_unit_" + std::to_string(getpid());
+    std::system(("rm -rf " + dir + " && mkdir -p " + dir).c_str());
+    auto terms_of = [](const std::vector<LogEntry> &l) { std::vector<int> t; for (auto &e : l) t.push_back(e.term); return t; };
+    std::puts("P1 empty dir: term 0, no vote, only the dummy entry");
+    {
+        Storage s; int term, vote; std::vector<LogEntry> l;
+        CHECK(s.Open(dir, 1, term, vote, l), "open");
+        CHECK(term == 0 && vote == -1 && l.size() == 1, "fresh state");
+    }
+    std::puts("P2 meta and log survive a reopen");
+    {
+        { Storage s; int t, v; std::vector<LogEntry> l; s.Open(dir, 2, t, v, l);
+          s.SaveMeta(7, 3);
+          l.push_back(LogEntry{1, "PUT a 1"}); l.push_back(LogEntry{2, "GET a b c"}); l.push_back(LogEntry{2, ""});
+          s.Append(l, 1); s.Sync(); }
+        Storage s; int t, v; std::vector<LogEntry> l; s.Open(dir, 2, t, v, l);
+        CHECK(t == 7 && v == 3, "term 7, voted for 3");
+        CHECK((terms_of(l) == std::vector<int>{0, 1, 2, 2}), "log terms 0,1,2,2");
+        CHECK(l[2].command == "GET a b c" && l[3].command == "", "commands with spaces / empty kept");
+    }
+    std::puts("P3 truncate then append (conflict repair) survives a reopen");
+    {
+        { Storage s; int t, v; std::vector<LogEntry> l; s.Open(dir, 2, t, v, l);   // 0,1,2,2
+          l.resize(2); s.TruncateAfter(1);
+          l.push_back(LogEntry{5, "x"}); s.Append(l, 2); s.Sync(); }
+        Storage s; int t, v; std::vector<LogEntry> l; s.Open(dir, 2, t, v, l);
+        CHECK((terms_of(l) == std::vector<int>{0, 1, 5}) && l[2].command == "x", "log 0,1,5");
+    }
+    std::puts("P4 a torn last record (crash mid-write) is dropped");
+    {
+        { std::ofstream f(dir + "/raft_2.log", std::ios::app); f << "6 100 only-part-of-it"; }
+        Storage s; int t, v; std::vector<LogEntry> l; s.Open(dir, 2, t, v, l);
+        CHECK((terms_of(l) == std::vector<int>{0, 1, 5}), "torn record ignored");
+        l.push_back(LogEntry{6, "y"}); s.Append(l, 3); s.Sync();
+        Storage s2; std::vector<LogEntry> l2; s2.Open(dir, 2, t, v, l2);
+        CHECK((terms_of(l2) == std::vector<int>{0, 1, 5, 6}) && l2[3].command == "y", "next append lands cleanly");
+    }
+    std::puts("P5 RaftNode persists votes and AppendEntries; a new node recovers them");
+    {
+        {
+            Storage s;
+            auto n = MakeNode(2, {0}, 0);
+            n->log.assign(1, LogEntry{});
+            CHECK(n->UseStorage(&s, dir), "attach storage (id 0)");
+            CHECK(n->HandleRequestVote(RV(4, 2, 0, 0)).vote_granted, "vote for 2 in term 4");
+            n->HandleAppendEntries(AE(4, 0, 0, {1, 1, 2}, 0));
+            n->HandleAppendEntries(AE(4, 1, 1, {3, 4}, 0));   // conflict at 2 -> 0,1,3,4
+        }
+        Storage s; auto n2 = MakeNode(2, {0}, 0);
+        CHECK(n2->UseStorage(&s, dir), "reopen");
+        CHECK(n2->current_term == 4 && n2->voted_for == 2, "term 4, vote for 2 remembered");
+        CHECK((terms_of(n2->log) == std::vector<int>{0, 1, 3, 4}), "repaired log remembered");
+        CHECK(!n2->HandleRequestVote(RV(4, 1, 9, 9)).vote_granted, "no second vote in term 4 after restart");
+    }
+    std::system(("rm -rf " + dir).c_str());
 
     std::printf("\n%d passed, %d failed\n", passes, fails);
     return fails ? 1 : 0;

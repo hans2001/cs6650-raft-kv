@@ -9,7 +9,7 @@ CXXFLAGS := -Wall -Wextra -std=c++17 -O2 -MMD -MP
 LDFLAGS  := -pthread
 SAN      ?= address,undefined
 
-COMMON := Socket.o Wire.o RaftMessages.o PeerClient.o EventLog.o RaftNode.o StateMachine.o
+COMMON := Socket.o Wire.o RaftMessages.o PeerClient.o EventLog.o RaftNode.o StateMachine.o Storage.o
 
 all: server ctl client worker jobctl
 
@@ -35,7 +35,7 @@ jobctl: JobCtlMain.o RaftClient.o $(COMMON)
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-TEST_SRCS := RaftNode.cpp PeerClient.cpp Socket.cpp Wire.cpp RaftMessages.cpp EventLog.cpp StateMachine.cpp
+TEST_SRCS := RaftNode.cpp PeerClient.cpp Socket.cpp Wire.cpp RaftMessages.cpp EventLog.cpp StateMachine.cpp Storage.cpp
 
 # Compiles from sources (not the .o files) so it never mixes debug/release objects.
 test:

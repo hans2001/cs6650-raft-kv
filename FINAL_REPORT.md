@@ -24,7 +24,7 @@ Jobs are simulated (a worker sleeps for the job's duration); the focus is the di
 | G5 Job API in the Raft log | Done | SUBMIT / LEASE / HEARTBEAT / COMPLETE / EXPIRE / STATS commands |
 | G6 Lease expiry and reassignment | Done | E6: jobs of killed workers finished by others; all 600 jobs DONE |
 | G7 Exactly-once results | Done | E6–E8: every job accepted exactly once (600/600); a late COMPLETE answered DUP |
-| S1 Persistence (stretch) | **Not done** | Known limitation, see §6 |
+| S1 Persistence (stretch) | Done | E10: kill all nodes under load, restart → 0 lost writes; fsync cost ≤ 3% below the peak, ~15% at the peak |
 
 ## 3. Design
 
@@ -48,6 +48,8 @@ SUBMIT -> PENDING --LEASE--> LEASED --COMPLETE (holder)--> DONE
 - **Idempotence:** client retries can apply a command twice. `SUBMIT` of an existing id returns EXISTS; `LEASE` first returns the job the worker already holds, so a retried LEASE cannot grab a second job.
 - **Exactly-once:** `COMPLETE` is accepted only from the current lease holder (OK). If the job is already DONE, the answer is DUP and the stored result never changes; if someone else holds it, LOST.
 
+**Persistence (S1).** Each node keeps `currentTerm` and `votedFor` in a small file replaced atomically (write a temp file, fsync, rename) and its log in an append-only file (`<term> <len> <command>` per entry; a conflict truncates it at the first removed entry; a torn last record from a crash is dropped on load). The rule is *durable before visible*: term and vote are saved before a vote reply, an AppendEntries reply or a RequestVote is sent; a follower fsyncs new entries before answering "success"; the leader writes entries on Propose and fsyncs once before each send, so its own copy is durable before any follower can acknowledge it (one fsync per batch, not per request). On start the node loads the files; commit and apply state are rebuilt from the leader as usual.
+
 **Fault injection without root.** Each node keeps a "blocked peers" set (`ctl block` / `unblock`). RPCs to a blocked peer fail at once and RPCs from it are dropped by closing the connection, so the cut holds in both directions; clients are not blocked, which lets E3 write into a minority leader.
 
 ## 4. Implementation
@@ -62,7 +64,8 @@ SUBMIT -> PENDING --LEASE--> LEASED --COMPLETE (holder)--> DONE
 | `EventLog` | one JSON line per event; written by a background thread so disk stalls never block Raft |
 | `RaftClient` | client library: leader hints, retries, timeouts |
 | `server`, `ctl`, `client`, `worker`, `jobctl` | node, control tool, KV load generator, job worker, job submitter/stats |
-| `tests/raft_unit_test.cpp` | 92 unit checks (Raft handlers, commit rules, vote rules, job state machine) |
+| `Storage` | term, vote and log on disk (S1) |
+| `tests/raft_unit_test.cpp` | 106 unit checks (Raft handlers, commit and vote rules, job state machine, persistence) |
 | `scripts/` | local experiments (E2–E4, Layer 2, chaos), Khoury launcher and experiments (`scripts/khoury/`), checkers, plots |
 
 **Performance changes after measuring.** The first version sent a new entry only with the next 50 ms heartbeat, so every request waited ~50 ms. Changes: `Propose` triggers replication at the next 10 ms timer tick; one AppendEntries in flight per peer (no thread pile-up on a slow peer; entries proposed meanwhile go out as one batch); the next batch is sent as soon as a reply arrives; at most 500 entries per AppendEntries. Local result with 16 client threads: 291 → 1,589 ops/s, p50 52 → 10 ms.
@@ -100,6 +103,18 @@ All 600 jobs DONE; **every job accepted exactly once (600/600, 0 duplicates, 0 m
 
 Near-linear: 8.7 → 133 jobs/s from 1 to 16 workers, 83–88 % of ideal. The gap is the two Raft round trips per job (LEASE and COMPLETE, ~10 ms each): 100 / 115 ms ≈ 87 %. The leader was not a bottleneck up to 16 workers.
 
+**E10 — Whole-cluster crash (S1, local, 3 nodes).** Kill -9 all three nodes under a 4-thread load, restart them 2 s later. Every node reloaded its term, vote and log (1,406–1,410 entries, above the 1,402 committed before the crash); all 4,038 operations succeeded with 0 E2 violations across the crash (reads after the restart saw every write acknowledged before it), and the logs are identical.
+
+**Cost of persistence (Khoury, 3 nodes; fsync on vs off via `RAFT_PERSIST=0`).**
+
+| client threads | 1 | 16 | 64 | 128 | 256 |
+|---|---|---|---|---|---|
+| ops/s, no fsync | 98 | 1,571 | 6,294 | 9,909 | 9,704 |
+| ops/s, fsync | 95 | 1,529 | 6,097 | 8,425 | 8,377 |
+| cost | 3 % | 3 % | 3 % | 15 % | 14 % |
+
+Batching keeps it small: one fdatasync covers every entry of a 10 ms tick. The Khoury VMs' `/tmp` is xfs on a fast virtual disk (fdatasync ≈ 0.25 ms measured), so a slower disk would cost more.
+
 **Correctness summary.**
 
 | Test | Where | Faults | Result |
@@ -108,8 +123,9 @@ Near-linear: 8.7 → 133 jobs/s from 1 to 16 workers, 83–88 % of ideal. The ga
 | E3 Partition | Khoury | leader isolated, 5 writes sent to it, heal | 0 commits in the minority, entries overwritten, hashes equal, 0 violations |
 | E4 f / f+1 failures | Khoury | kill 2 of 5, then 3, restart 1 | 0 lost writes, writes stop at f+1, resume |
 | E6–E8 Jobs | Khoury | 2 workers killed, 1 paused past lease, leader killed | 600/600 exactly once, late result DUP |
-| Chaos | local | 13 rounds, ~180 random partitions / heals / pauses under load | 0 violations, ≤ 1 leader per term, converge after heal |
-| Unit tests | — | 92 checks; 6 hand-made mutants of core rules | all pass; every mutant is caught |
+| E10 Whole-cluster crash | local | all 3 nodes killed under load, restarted | 0 lost writes, logs recovered and identical |
+| Chaos | local | 23 rounds, 334 random faults under load: partitions, heals, pauses; in the last 10 rounds also kill -9 + restart from disk | 0 violations, ≤ 1 leader per term, converge after heal |
+| Unit tests | — | 106 checks; 7 hand-made mutants of core rules | all pass; every mutant is caught |
 
 **Bugs found by testing** (each fixed and covered by a test):
 1. A leader that stepped down did not reset its election timer, so on heal the old leader started an election ~9 ms later and evicted the healthy new leader (found by the partition test).
@@ -117,22 +133,23 @@ Near-linear: 8.7 → 133 jobs/s from 1 to 16 workers, 83–88 % of ideal. The ga
 3. A follower restarted without persistence came back with an empty log, but the leader still had its old `matchIndex`; the "matchIndex only grows" check ignored its new, smaller successes, it never caught up, and with 3 of 5 nodes up the cluster stopped committing (found by E4).
 
 ## 6. What was not achieved / limitations
-- **No persistence (S1).** A restarted node forgets its log, term and vote. Consequences: after a restart it must re-fetch the whole log (handled), and in theory it could vote twice in one term or help elect a leader that lacks a committed entry. Tests that restart nodes (E4) did not show a violation, and the chaos test uses pause/resume instead of restart for this reason. Fix: write `currentTerm`, `votedFor` and log appends to disk with `fsync` before replying.
+- **No log compaction (snapshots)** (a non-goal): the log file and the in-memory log grow without bound, and a restarted node replays the whole log; fine for the experiment sizes here (thousands of entries).
+- **fsync under the Raft lock:** persistence happens while holding `mu` (it must finish before the reply), so a slow disk would also delay heartbeats; measured cost is small on the Khoury disks.
 - **No timeout on a slow-but-alive peer** (`PeerClient`): a hung peer blocks one replication thread until it answers; "one RPC in flight per peer" bounds the damage to one thread.
 - **E5 at 512 threads** may be limited by the client machine, not the cluster.
-- Not built from the plan: `watch.sh` live view, a worker flag to drop COMPLETE replies (retries are covered by unit tests and the DUP path instead), E10.
+- Not built from the plan: `watch.sh` live view, a worker flag to drop COMPLETE replies (retries are covered by unit tests and the DUP path instead). E10 was run locally, not on Khoury.
 
 ## 7. Changes from the plan
 - **Late results:** the plan said "first result wins" (accept a late COMPLETE if the job is not yet DONE). The implementation accepts COMPLETE only from the current lease holder; a late worker gets LOST while someone else holds the job and DUP once it is DONE. Reason: simpler to reason about (one owner at a time, close to fencing), and it costs only a re-run of jobs whose lease expired.
 - `RENEW` became `HEARTBEAT`; the pending FIFO became "lowest id first" (an ordered map is deterministic on every node).
 - One replicator thread per peer became one RPC thread at a time per peer (`in_flight`), plus immediate replication after Propose.
 - E1 used 3 nodes × 30 kills (plan: 5 nodes); E6 used 600 jobs with scripted worker kills (plan: 1,000 jobs, a random kill every 5 s).
-- Added beyond the plan: randomized chaos test, mutation-checked unit tests, the asynchronous event log, fast `nextIndex` backoff.
+- Added beyond the plan: randomized chaos test (with kill + restart once S1 existed), mutation-checked unit tests, the asynchronous event log, fast `nextIndex` backoff.
 
 ## 8. Contributions and tools
 Solo project. **TODO (Hans): check the course policy on AI tools and adjust this section; keep it truthful.**
 - Written by me: the Raft rules (election and voting, AppendEntries handling with conflict-only truncation, commit rules, leader reply handling, AdvanceCommitIndex, applier, WaitApplied), the step-down timer fix, and the job state machine (`ApplyJob`).
-- Written with an AI coding assistant (Claude Code) and reviewed by me: networking plumbing and messages, the client library and load generators, the worker and job tools, performance changes, test suites and fault-injection scripts, the Khoury launch and experiment scripts, plots, and a first draft of this report.
+- Written with an AI coding assistant (Claude Code) and reviewed by me: networking plumbing and messages, the client library and load generators, the worker and job tools, persistence (Storage), performance changes, test suites and fault-injection scripts, the Khoury launch and experiment scripts, plots, and a first draft of this report.
 - Reused: socket code from my PA2/PA3. No third-party libraries besides the C++ standard library and Python 3 + matplotlib.
 
 ## 9. What I learned

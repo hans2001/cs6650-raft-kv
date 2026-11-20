@@ -14,6 +14,7 @@
 #include "PeerClient.h"
 #include "RaftMessages.h"
 #include "StateMachine.h"
+#include "Storage.h"
 
 enum Role { FOLLOWER = 0, CANDIDATE = 1, LEADER = 2 };
 const char *RoleName(int role);
@@ -61,6 +62,9 @@ public:
 
     /// Set before Start(); ApplierLoop feeds it committed commands.
     void SetStateMachine(StateMachine *s) { sm = s; }
+    /// Before Start(): load term, vote and log from `dir`, then keep them on disk.
+    /// Without it the node keeps everything in memory (unit tests).
+    bool UseStorage(Storage *s, const std::string &dir);
 
     /// Simulated partition: a blocked peer's RPCs fail in both directions.
     /// Replaces the blocked set (empty = heal). Uses block_mu, not mu.
@@ -74,6 +78,7 @@ private:
     std::vector<std::unique_ptr<PeerClient>> peers;   // excludes self
     EventLog *events;
     StateMachine *sm = nullptr;
+    Storage *store = nullptr;
 
     std::mutex block_mu;
     std::set<int> blocked;
@@ -107,6 +112,7 @@ private:
     void LeaseCheckerLoop();
 
     // Caller holds mu.
+    void PersistMeta();
     void ResetElectionTimer();
     int LastLogIndex() const;
     int LastLogTerm() const;

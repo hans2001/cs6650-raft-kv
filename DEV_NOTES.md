@@ -110,3 +110,12 @@ Then check "≤ 1 leader per term" from `logs/events_*.jsonl`.
   accepted exactly once (300/300), the late COMPLETE answered DUP; passes on 3 and 5 nodes.
 - Because EXPIRE keeps the log growing, nodes are compared at a common index:
   `ctl ... dumplog [upto]` and `scripts/check_hashes.sh <conf>` (used by e3/e4/jobs/chaos).
+
+## S1 persistence (2026-11-21)
+- `src/Storage.*`: raft_<id>.meta (term + votedFor, atomic replace) and raft_<id>.log (append-only,
+  truncate on conflict, torn tail dropped) in the node's log dir. Durable before visible: meta saved before
+  any vote / AE reply / RequestVote; follower fsyncs before "success"; leader fsyncs once per send.
+  `RAFT_PERSIST=0` disables it (perf comparison).
+- Tests: unit P1-P5 (106 total), mutant M7 (vote not persisted) caught; `scripts/e10_local.sh` kills every
+  node under load and restarts them: 0 lost writes; chaos now includes kill -9 + restart: 10/10 rounds.
+- Cost on Khoury (`scripts/khoury/e10_perf.sh`): <= 3% below the peak, ~15% at the peak (fdatasync 0.25 ms).

@@ -118,6 +118,12 @@ int main(int argc, char *argv[]) {
     StateMachine sm;
     RaftNode node(node_id, peers, &events);
     node.SetStateMachine(&sm);
+    Storage store;
+    const char *p = std::getenv("RAFT_PERSIST");
+    if (!(p && std::string(p) == "0") && !node.UseStorage(&store, log_dir)) {
+        std::cerr << "ERROR: cannot open raft state in " << log_dir << std::endl;
+        return 1;
+    }
     node.Start();
 
     while (true) {

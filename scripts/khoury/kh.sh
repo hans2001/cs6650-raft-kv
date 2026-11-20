@@ -32,7 +32,7 @@ server_cmd() {
         [[ $j -eq $i ]] && continue
         args="$args $j $(ip ${NODE_HOSTS[$j]}) $PORT"
     done
-    echo "mkdir -p $LOGDIR && (nohup ./src/server $PORT $i $((n - 1))$args $LOGDIR > $LOGDIR/node_$i.out 2>&1 < /dev/null & echo \$! > $LOGDIR/node_$i.pid)"
+    echo "mkdir -p $LOGDIR && (RAFT_PERSIST=${RAFT_PERSIST:-1} nohup ./src/server $PORT $i $((n - 1))$args $LOGDIR > $LOGDIR/node_$i.out 2>&1 < /dev/null & echo \$! > $LOGDIR/node_$i.pid)"
 }
 
 case "${1:-}" in

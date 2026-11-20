@@ -69,6 +69,19 @@ void RaftNode::TimerLoop() {
     }
 }
 
+bool RaftNode::UseStorage(Storage *s, const std::string &dir) {
+    std::lock_guard<std::mutex> lock(mu);
+    if (!s->Open(dir, id, current_term, voted_for, log)) return false;
+    store = s;
+    events->Log("recovered", "\"term\":" + std::to_string(current_term) + ",\"voted_for\":" +
+                std::to_string(voted_for) + ",\"last_index\":" + std::to_string(LastLogIndex()));
+    return true;
+}
+
+void RaftNode::PersistMeta() {
+    if (store) store->SaveMeta(current_term, voted_for);
+}
+
 void RaftNode::SetBlocked(const std::vector<int> &peer_ids) {
     std::string ids;
     {
@@ -133,6 +146,7 @@ RequestVoteReply RaftNode::HandleRequestVote(const RequestVoteArgs &args) {
     if ((voted_for == -1 || voted_for == args.candidate_id) && log_ok) {
         reply.vote_granted = true;
         voted_for  = args.candidate_id;
+        PersistMeta();
         events->Log("granted_vote", "\"term\":" + std::to_string(current_term) + ",\"candidate\":" + std::to_string(args.candidate_id));
         ResetElectionTimer();
     }
@@ -175,7 +189,12 @@ AppendEntriesReply RaftNode::HandleAppendEntries(const AppendEntriesArgs &args) 
     if (j < args.entries.size()) {
         log.resize(prev + 1 + j);
         log.insert(log.end(), args.entries.begin() + j, args.entries.end());
+        if (store) {
+            store->TruncateAfter(prev + static_cast<int>(j));
+            store->Append(log, prev + 1 + static_cast<int>(j));
+        }
     }
+    if (store) store->Sync();   // entries durable before we say "success"
 
     const int last_new = prev + args.entries.size();
     reply.match_index = last_new;
@@ -193,6 +212,7 @@ void RaftNode::BecomeFollower(int term) {
     if (term > current_term) {
         current_term = term;
         voted_for = -1;
+        PersistMeta();
     }
     events->Log("became_follower", "\"term\":" + std::to_string(current_term));
     ResetElectionTimer();
@@ -218,6 +238,7 @@ void RaftNode::StartElection() {
         current_term++;
         election_term = current_term;
         voted_for = id;
+        PersistMeta();
         ResetElectionTimer();
         args.term = election_term;
         args.candidate_id = id;
@@ -275,6 +296,7 @@ void RaftNode::SendHeartbeats() {
         if (role != LEADER) {
             return;
         }
+        if (store) store->Sync();   // our entries are durable before any follower can ack them
         for (size_t i = 0; i < peers.size(); i++) {
             if (in_flight[i]) continue;
             in_flight[i] = true;
@@ -337,6 +359,7 @@ bool RaftNode::Propose(const std::string &cmd, int &index, int &term) {
 
         log.push_back(LogEntry{current_term, cmd});
         index = LastLogIndex();
+        if (store) store->Append(log, index);
         term = current_term;
         next_heartbeat = Clock::now();   // replicate at the next tick, not the next beat
         events->Log("propose", "\"index\":" + std::to_string(index) + ",\"term\":"  + std::to_string(current_term));
