@@ -1,0 +1,5 @@
+second,event
+4.49,kill workers 1+2
+6.79,pause worker 3
+8.95,kill raft leader
+11.06,resume worker 3

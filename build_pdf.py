@@ -1,9 +1,11 @@
-"""Build PLAN_REPORT.pdf from PLAN_REPORT.md (figures inlined). Usage: python build_pdf.py"""
-import pathlib, re, subprocess
+"""Build <NAME>.pdf from <NAME>.md with figures inlined.
+   python build_pdf.py [NAME]     (default PLAN_REPORT; e.g. FINAL_REPORT)"""
+import base64, pathlib, re, subprocess, sys
 import markdown
 
 here = pathlib.Path(__file__).resolve().parent
-md = (here / "PLAN_REPORT.md").read_text(encoding="utf-8")
+name = sys.argv[1] if len(sys.argv) > 1 else "PLAN_REPORT"
+md = (here / f"{name}.md").read_text(encoding="utf-8")
 
 # inline SVG figures so the PDF has no external dependencies
 def inline(m):
@@ -22,8 +24,12 @@ for ln in lines:
         ln = " " * (len(m.group(1)) * 2) + ln.lstrip(" ")
     fixed.append(ln)
 md = "\n".join(fixed)
-html_body = markdown.markdown(md, extensions=["tables"])
+html_body = markdown.markdown(md, extensions=["tables", "fenced_code"])
 html_body = re.sub(r'<img src="([^"]+\.svg)"[^>]*>', inline, html_body)
+def inline_png(m):
+    data = base64.b64encode((here / m.group(1)).read_bytes()).decode()
+    return f'<img src="data:image/png;base64,{data}" alt="{m.group(2)}">'
+html_body = re.sub(r'<img alt="([^"]*)" src="([^"]+\.png)" */?>', lambda m: inline_png(type("M", (), {"group": lambda self, i: (m.group(2) if i == 1 else m.group(1))})()), html_body)
 
 css = """
 @page { size: Letter; margin: 0.7in 0.75in; }
@@ -39,13 +45,16 @@ figure { margin: 10px 0; page-break-inside: avoid; text-align: center; }
 figure svg { width: 100%; height: auto; }
 figcaption { font-size: 9.5pt; color: #333; margin-top: 4px; text-align: left; }
 p { margin: 5px 0; }
+img { display: block; max-width: 82%; height: auto; margin: 6px auto; page-break-inside: avoid; }
+pre { background: #f3f3f3; padding: 6px 8px; font-size: 9pt; page-break-inside: avoid; }
+blockquote { margin: 6px 0; padding: 4px 10px; border-left: 3px solid #c80; background: #fff8e6; }
 """
-html = f"<!doctype html><html><head><meta charset='utf-8'><title>CS6650 Project Plan Report</title><style>{css}</style></head><body>{html_body}</body></html>"
-out_html = here / "PLAN_REPORT.html"
+html = f"<!doctype html><html><head><meta charset='utf-8'><title>{name}</title><style>{css}</style></head><body>{html_body}</body></html>"
+out_html = here / f"{name}.html"
 out_html.write_text(html, encoding="utf-8")
 
 chrome = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-out_pdf = here / "PLAN_REPORT.pdf"
+out_pdf = here / f"{name}.pdf"
 subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                 f"--print-to-pdf={out_pdf}", out_html.as_uri()], check=True, timeout=120)
 print("wrote", out_pdf, out_pdf.stat().st_size, "bytes")

@@ -81,6 +81,8 @@ bool RaftClient::Do(const std::string &cmd, std::string &result, int total_timeo
             if (hinted >= 0 && hinted != target) {
                 last_redirects++;
                 MoveTo(hinted);
+                // stale hints can point in a circle during an election
+                if (last_redirects > 2) std::this_thread::sleep_for(std::chrono::milliseconds(BACKOFF_MS));
             } else {
                 MoveTo(next);
                 std::this_thread::sleep_for(std::chrono::milliseconds(BACKOFF_MS));
