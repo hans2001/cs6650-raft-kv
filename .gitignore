@@ -6,3 +6,4 @@ src/ctl
 # runtime logs
 logs/
 src/raft_unit_test
+src/client

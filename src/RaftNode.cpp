@@ -184,6 +184,7 @@ void RaftNode::BecomeLeader() {
     role = LEADER;
     next_index.assign(peers.size(), LastLogIndex() + 1);
     match_index.assign(peers.size(), 0);
+    in_flight.assign(peers.size(), false);
     next_heartbeat = Clock::now();   // TimerLoop sends the first heartbeat within 10 ms
     events->Log("became_leader", "\"term\":" + std::to_string(current_term));
 }
@@ -248,31 +249,42 @@ void RaftNode::AdvanceCommitIndex() {
 
 void RaftNode::SendHeartbeats() {
     std::vector<AppendEntriesArgs> all(peers.size());
-    
+    std::vector<bool> send(peers.size(), false);
+
     {
         std::lock_guard<std::mutex> lock(mu);
         if (role != LEADER) {
             return;
         }
-        all.resize(peers.size());
         for (size_t i = 0; i < peers.size(); i++) {
-            int prev = next_index[i] - 1;
+            // At most one AppendEntries per peer in flight. Without this, a slow or hung
+            // peer gets a new thread every 50 ms, all queued on its PeerClient lock, and
+            // the same entries are sent again and again.
+            if (in_flight[i]) continue;
+            in_flight[i] = true;
+            send[i] = true;
 
-            all[i].term = current_term; 
+            int prev = next_index[i] - 1;
+            int end = std::min(LastLogIndex() + 1, next_index[i] + MAX_ENTRIES_PER_AE);
+
+            all[i].term = current_term;
             all[i].leader_id = id;
             all[i].leader_commit = commit_index;
             all[i].prev_log_index = prev;
             all[i].prev_log_term  = log[prev].term;
-            all[i].entries = std::vector<LogEntry>(log.begin() + next_index[i], log.end());
+            all[i].entries = std::vector<LogEntry>(log.begin() + next_index[i], log.begin() + end);
         }
     }
-    
+
     for (size_t i = 0; i < peers.size(); i++) {
+        if (!send[i]) continue;
         std::thread([this, i, args = all[i]]() {
             AppendEntriesReply reply;
-            if (!CallAppendEntries(*peers[i], args, reply)) return;  
+            bool got = CallAppendEntries(*peers[i], args, reply);
 
             std::lock_guard<std::mutex> lock(mu);
+            if (args.term == current_term && i < in_flight.size()) in_flight[i] = false;
+            if (!got) return;
             if (reply.term > current_term) {
                 BecomeFollower(reply.term);
             }
@@ -290,6 +302,9 @@ void RaftNode::SendHeartbeats() {
                 // restart -> 1 round trip). Conflicting tail -> still back off by 1. Never below 1.
                 next_index[i] = std::max(1, std::min(next_index[i] - 1, reply.match_index + 1));
             }
+            // Entries were proposed while this RPC was in flight (or we backed off):
+            // send the next batch now instead of waiting for the next 50 ms beat.
+            if (next_index[i] <= LastLogIndex()) next_heartbeat = Clock::now();
         }).detach();
     }
 }
@@ -304,6 +319,7 @@ bool RaftNode::Propose(const std::string &cmd, int &index, int &term) {
         log.push_back(LogEntry{current_term, cmd});
         index = LastLogIndex();
         term = current_term;
+        next_heartbeat = Clock::now();   // replicate now (TimerLoop, <= 10 ms), not at the next 50 ms beat
         events->Log("propose", "\"index\":" + std::to_string(index) + ",\"term\":"  + std::to_string(current_term));
     }
     return true;
@@ -316,9 +332,13 @@ void RaftNode::ApplierLoop() {
         int idx = last_applied + 1;
         std::string cmd = log[idx].command;
         lock.unlock();
-
+        // Outside the lock: only this thread touches `sm`, and a slow Apply must not
+        // block heartbeats/votes. log[idx] is committed, so it can never be truncated.
+        std::string res = sm ? sm->Apply(cmd) : "";
         lock.lock();
         last_applied = idx;
+        results[idx] = res;                                    // picked up by WaitApplied
+        if (idx > RESULTS_KEPT) results.erase(idx - RESULTS_KEPT);   // unclaimed results (followers, timeouts)
         events->Log("apply", "\"index\":" + std::to_string(idx));
         apply_cv.notify_all();
     }
@@ -329,7 +349,9 @@ bool RaftNode::WaitApplied(int index, int term, int timeout_ms, std::string &res
     bool ok = apply_cv.wait_for(lock, std::chrono::milliseconds(timeout_ms), [&]{ return last_applied >= index; });
     if (!ok) return false;
     if (log[index].term != term) return false;
-    result = "";
+    auto it = results.find(index);
+    result = (it == results.end()) ? "" : it->second;
+    if (it != results.end()) results.erase(it);
     return true;
 }
 
@@ -342,5 +364,19 @@ DumpLogReply RaftNode::DumpLog() {
     DumpLogReply r;
     r.commit_index = commit_index;
     r.hash = std::to_string(std::hash<std::string>{}(all));
+    return r;
+}
+// Step 3. Not leader -> tell the client who is. Leader -> append, then block this
+// connection thread until the entry is applied (or 2 s pass / it gets overwritten).
+// No lock here: Propose, WaitApplied and GetStatus each take `mu` themselves.
+ClientReply RaftNode::HandleClientRequest(const std::string &cmd) {
+    ClientReply r;
+    int index, term;
+    if (!Propose(cmd, index, term)) {
+        r.status = CLIENT_NOT_LEADER;
+        r.leader_hint = GetStatus().leader_id;   // -1 if unknown (election in progress)
+        return r;
+    }
+    r.status = WaitApplied(index, term, CLIENT_WAIT_MS, r.result) ? CLIENT_OK : CLIENT_RETRY;
     return r;
 }

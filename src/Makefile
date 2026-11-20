@@ -1,4 +1,4 @@
-# make          -> builds ./server and ./ctl
+# make          -> builds ./server, ./ctl and ./client
 # make debug    -> same, with -g -O0 -fsanitize=address,undefined (use while developing)
 # make clean
 # make test     -> builds + runs ../tests/raft_unit_test.cpp with sanitizers
@@ -9,9 +9,9 @@ CXXFLAGS := -Wall -Wextra -std=c++17 -O2 -MMD -MP
 LDFLAGS  := -pthread
 SAN      ?= address,undefined
 
-COMMON := Socket.o Wire.o RaftMessages.o PeerClient.o EventLog.o RaftNode.o
+COMMON := Socket.o Wire.o RaftMessages.o PeerClient.o EventLog.o RaftNode.o StateMachine.o
 
-all: server ctl
+all: server ctl client
 
 debug: CXXFLAGS := -Wall -Wextra -std=c++17 -g -O0 -fsanitize=$(SAN) -MMD -MP
 debug: LDFLAGS  += -fsanitize=$(SAN)
@@ -23,10 +23,13 @@ server: ServerMain.o $(COMMON)
 ctl: CtlMain.o $(COMMON)
 	$(CXX) $(LDFLAGS) -o $@ $^
 
+client: ClientMain.o RaftClient.o $(COMMON)
+	$(CXX) $(LDFLAGS) -o $@ $^
+
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-TEST_SRCS := RaftNode.cpp PeerClient.cpp Socket.cpp Wire.cpp RaftMessages.cpp EventLog.cpp
+TEST_SRCS := RaftNode.cpp PeerClient.cpp Socket.cpp Wire.cpp RaftMessages.cpp EventLog.cpp StateMachine.cpp
 
 # Compiles from sources (not the .o files) so it never mixes debug/release objects.
 test:
@@ -35,7 +38,7 @@ test:
 	./raft_unit_test
 
 clean:
-	rm -f *.o *.d server ctl raft_unit_test
+	rm -f *.o *.d server ctl client raft_unit_test
 
 -include $(wildcard *.d)
 

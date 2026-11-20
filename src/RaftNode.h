@@ -8,10 +8,12 @@
 #include <random>
 #include <vector>
 #include <condition_variable>
+#include <map>
 
 #include "EventLog.h"
 #include "PeerClient.h"
 #include "RaftMessages.h"
+#include "StateMachine.h"
 
 enum Role { FOLLOWER = 0, CANDIDATE = 1, LEADER = 2 };
 const char *RoleName(int role);
@@ -26,6 +28,9 @@ struct PeerInfo {
 const int HEARTBEAT_MS = 50;
 const int ELECTION_TIMEOUT_MIN_MS = 150;
 const int ELECTION_TIMEOUT_MAX_MS = 300;
+const int CLIENT_WAIT_MS = 2000;       // HandleClientRequest: max wait for commit+apply
+const int MAX_ENTRIES_PER_AE = 500;    // cap one AppendEntries (bounded frames when a peer is far behind)
+const int RESULTS_KEPT = 10000;        // unclaimed apply results kept (followers / timed-out clients)
 
 // Raft node. All fields below are protected by `mu`.
 // RULE: never hold `mu` while doing network I/O (PeerClient::Call). Copy what
@@ -47,7 +52,19 @@ public:
     bool Propose(const std::string &cmd, int &index, int &term);
     bool WaitApplied(int index, int term, int timeout_ms, std::string &result);
 
+    // Step 3. Called by connection threads on MSG_CLIENT_REQUEST.
+    // Not leader -> NOT_LEADER + leader_hint; else Propose, WaitApplied(.., 2000, ..)
+    // -> OK + result, otherwise RETRY.
+    ClientReply HandleClientRequest(const std::string &cmd);
+
+    // Call once before Start(). ApplierLoop hands committed commands to `s`.
+    void SetStateMachine(StateMachine *s) { sm = s; }
+
 private:
+    StateMachine *sm = nullptr;      // not owned; set before Start(), only ApplierLoop uses it
+    std::map<int, std::string> results;   // log index -> Apply() result, taken by WaitApplied
+    std::vector<bool> in_flight;     // per peer: an AppendEntries is still waiting for its reply
+
     using Clock = std::chrono::steady_clock;
 
     // ---- identity / peers -------------------------------------------------

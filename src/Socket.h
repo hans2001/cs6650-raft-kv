@@ -20,7 +20,10 @@ public:
     bool Listen (int port);        
     bool RecvAll (char* buf, int n);      
     bool SendAll (const char* buf, int n);   
-    bool Connect (const std::string ip, int port); 
+    bool Connect (const std::string ip, int port);
+    // Send/recv give up after `ms` (0 = block forever, the default). Used by
+    // RaftClient so a hung node cannot block a client forever.
+    bool SetTimeout (int ms);
 };
 
 #endif

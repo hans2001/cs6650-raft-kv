@@ -16,6 +16,15 @@ enum MsgType {
     MSG_PROPOSE_REPLY        = 13,
     MSG_DUMP_LOG             = 14,
     MSG_DUMP_LOG_REPLY       = 15,
+    MSG_CLIENT_REQUEST       = 20,   // payload = command text, e.g. "PUT k v" / "GET k"
+    MSG_CLIENT_REPLY         = 21,   // ClientReply
+};
+
+// Outcome of one client request (step 3).
+enum ClientStatus {
+    CLIENT_OK         = 0,   // committed + applied; `result` is the state machine's answer
+    CLIENT_NOT_LEADER = 1,   // ask `leader_hint` instead (-1 = unknown, try another node)
+    CLIENT_RETRY      = 2,   // timed out or the entry was overwritten by a new leader
 };
 
 // One log entry (Raft paper Fig. 2: "each entry contains command for state
@@ -92,6 +101,16 @@ struct ProposeReply {
 struct DumpLogReply {
     int commit_index = 0;
     std::string hash;
+
+    std::string Marshal() const;
+    void Unmarshal(const std::string &buf);
+};
+
+// ---- Client request/reply (step 3) -----------------------------------------
+struct ClientReply {
+    int status = CLIENT_RETRY;   // ClientStatus
+    int leader_hint = -1;
+    std::string result;
 
     std::string Marshal() const;
     void Unmarshal(const std::string &buf);

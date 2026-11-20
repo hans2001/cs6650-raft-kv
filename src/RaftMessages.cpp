@@ -131,3 +131,17 @@ void DumpLogReply::Unmarshal(const std::string &b) {
     commit_index = GetInt(b, o);
     hash = GetString(b, o);
 }
+std::string ClientReply::Marshal() const {
+    std::string b;
+    PutInt(b, status);
+    PutInt(b, leader_hint);
+    PutString(b, result);
+    return b;
+}
+
+void ClientReply::Unmarshal(const std::string &b) {
+    size_t o = 0;
+    status = GetInt(b, o);
+    leader_hint = GetInt(b, o);
+    result = GetString(b, o);
+}

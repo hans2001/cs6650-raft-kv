@@ -13,6 +13,7 @@
 #include "RaftMessages.h"
 #include "RaftNode.h"
 #include "Socket.h"
+#include "StateMachine.h"
 #include "Wire.h"
 
 static void PrintUsage(const char *prog) {
@@ -58,6 +59,12 @@ static void ConnectionThread(Socket conn, RaftNode *node) {
                 ok = SendFrame(conn, MSG_DUMP_LOG_REPLY, node->DumpLog().Marshal());
                 break;
             }
+            case MSG_CLIENT_REQUEST: {
+                // Blocks this connection thread up to ~2 s (WaitApplied); other
+                // connections have their own threads, so Raft RPCs are not delayed.
+                ok = SendFrame(conn, MSG_CLIENT_REPLY, node->HandleClientRequest(payload).Marshal());
+                break;
+            }
             default:
                 std::cerr << "unknown message type " << type << ", closing connection" << std::endl;
                 ok = false;
@@ -101,7 +108,9 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    StateMachine sm;
     RaftNode node(node_id, peers, &events);
+    node.SetStateMachine(&sm);
     node.Start();
 
     while (true) {

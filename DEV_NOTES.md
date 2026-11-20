@@ -5,15 +5,19 @@
 ## Layout
 | File | What | Status |
 |---|---|---|
-| `src/Socket.*` | TCP connect/send/recv | copied from PA3, unchanged |
+| `src/Socket.*` | TCP connect/send/recv (+ `SetTimeout` for clients) | from PA3 |
 | `src/Wire.*` | `PutInt`/`GetInt` (from PA3) + `PutString` + framing `[type][len][payload]` | done |
-| `src/RaftMessages.*` | RequestVote / AppendEntries / Status structs + Marshal/Unmarshal | done |
+| `src/RaftMessages.*` | RequestVote / AppendEntries / Status / Propose / DumpLog / Client structs | done |
 | `src/PeerClient.*` | one outgoing connection per peer, auto-reconnect (replaces PA3 `ServerPeerStub`) | done |
 | `src/EventLog.*` | one JSON line per event → `logs/events_<id>.jsonl` | done |
-| `src/RaftNode.*` | Raft state (Fig. 2), timer loop, RPC wrappers | helpers done, **rules TODO(Hans)** |
+| `src/RaftNode.*` | Raft (election, replication, commit, apply, WaitApplied) | steps 1–2 done; `HandleClientRequest` **TODO(Hans)** |
+| `src/StateMachine.*` | KV store fed by ApplierLoop (`PUT k v` / `GET k`) | `Apply` **TODO(Hans)** |
+| `src/RaftClient.*` | client library: redirect to leader, retry, timeouts; `LoadClusterConf` | done |
 | `src/ServerMain.cpp` | arg parsing (PA3 format), listener, thread per connection, dispatch | done |
-| `src/CtlMain.cpp` | `./ctl <ip> <port> status` | done |
-| `scripts/` | `run_local.sh [N]`, `status.sh [N]`, `kill_node.sh <id>`, `stop_all.sh` | done |
+| `src/CtlMain.cpp` | `./ctl <ip> <port> status \| propose '<cmd>' \| dumplog` | done |
+| `src/ClientMain.cpp` | `./client <cluster.conf> <threads> <ops> <history.jsonl> [keys] [put%]` (E2/E5 load) | done |
+| `scripts/` | `run_local.sh [N]`, `status.sh [N]`, `kill_node.sh <id>`, `stop_all.sh`, `check_e2.py <history>` | done |
+| `cluster_local.conf` | `<id> <ip> <port>` for the local 3-node cluster | done |
 
 ## Build & run (WSL locally, Khoury Linux for real runs)
 ```
@@ -41,3 +45,24 @@ kill -9 leader → new leader term+1 with all 50, restarted node catches up. No 
 Done when: `run_local.sh 3` → exactly one leader within ~1 s; `kill_node.sh <leader>` →
 new leader with a higher term; restart the old leader → it becomes follower.
 Then check "≤ 1 leader per term" from `logs/events_*.jsonl`.
+
+## Step 3 + optimizations (2026-11-20)
+- `RAFT_ECHO=1 scripts/run_local.sh 3` prints every event to `logs/node_<id>.out` (off by default; the
+  event log is now written by a background thread, so disk stalls never block `RaftNode::mu`).
+- Perf, local 3 nodes, release build (`./client cluster_local.conf <threads> ...`):
+
+  | threads | before ops/s | before p50 | after ops/s | after p50 |
+  |---|---|---|---|---|
+  | 1 | 14.5 | 50 ms | 98.8 | 10 ms |
+  | 4 | 79.3 | 51 ms | 395 | 10 ms |
+  | 16 | 291 | 52 ms | 1589 | 10 ms |
+
+  Before: a new entry waited for the next 50 ms heartbeat. After: Propose triggers replication at the next
+  10 ms timer tick, one AppendEntries in flight per peer, next batch sent as soon as a reply arrives.
+  The 10 ms floor is now TimerLoop's tick (next step if needed: wake it with a cv instead of polling).
+- Open issue: in ~2 of ~10 kill-leader runs, 4 client ops stalled ~2.95 s at the same time, well after
+  the new leader was elected (0 failures, 0 E2 violations, hashes equal). Not reproduced in 6 dedicated
+  runs. Unverified guess: TCP connect retry (1 s + 2 s). Next: record connect time per op in the client.
+- Spontaneous election seen once (1 of 4 benchmark runs on /mnt/c, before the async event log); both
+  followers timed out in the same ms, so the leader stalled ~200 ms. Unverified cause: event-log flush
+  under `mu` on /mnt/c. Watch for it on Khoury (NFS home): put `logs/` on local disk (/tmp) there.
