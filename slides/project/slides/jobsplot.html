@@ -8,5 +8,5 @@
 <div class="step"><p class="n">Leader dies</p><p>new leader in ~170 ms; the job table is in the log, so nothing is lost</p></div>
 <div class="step"><p class="n">Result</p><p>600 / 600 jobs accepted exactly once; throughput tracks live workers</p></div>
 </div>
-<aside>Here is the same scenario as a measured run. Jobs per second follow the number of live workers: about 37 with eight, about 22 with five. Each fault is handled by one mechanism. A dead worker's lease expires and its job is redone by someone else. A late worker gets DUP, so there is never a second result. A dead leader is replaced in about 170 milliseconds, too fast to see at one-second resolution, and because the job table lives in the Raft log, the new leader has every lease and every result. Next: why these mechanisms are correct.</aside>
+<aside>Here is the same scenario as a measured run. Jobs per second follow the number of live workers. Each fault is handled by one mechanism. A dead worker's lease expires and its job is redone. A late worker gets DUP, so there is never a second result. A dead leader is replaced in about 170 milliseconds, and because the job table lives in the Raft log, the new leader has every lease and every result.</aside>
 </section>

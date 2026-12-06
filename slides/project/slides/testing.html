@@ -8,5 +8,5 @@
 <tr><td>Chaos test</td><td>random partitions, heals, pauses, kill -9 + restart from disk, while clients run</td><td>23 rounds, 334 faults</td></tr>
 </table>
 <p class="lead" style="margin-top:48px">Checked every time: ≤ 1 leader per term (event logs) · identical committed logs (hash) · no stale or invented read (client history)</p>
-<aside>I tested at three levels. Unit tests call the Raft handlers directly; I also put eight bugs back in by hand, and the tests catch every one. Scenario tests are E1 to E9: kill nodes, cut the network with per-node block lists, pause processes, all under load, on eight Khoury machines. A chaos test adds random faults. After every run I check three things: at most one leader per term, identical committed logs, and no stale or invented read.</aside>
+<aside>I tested at three levels. Unit tests call the Raft handlers directly, and catch all eight bugs I put back in by hand. Scenario tests E1 to E9 kill nodes, cut the network and pause processes under load, on eight Khoury machines. A chaos test adds random faults. After every run I check: at most one leader per term, identical committed logs, and no stale read.</aside>
 </section>

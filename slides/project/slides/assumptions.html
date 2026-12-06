@@ -1,0 +1,15 @@
+<section id="assumptions" class="alt">
+<p class="eyebrow">DESIGN · ASSUMPTIONS</p>
+<h2>What the design assumes, and what breaks if it does not hold</h2>
+<div class="cards">
+<div class="card"><p class="tag">Failures</p><p>Nodes crash and restart; no Byzantine (lying) nodes.</p></div>
+<div class="card"><p class="tag">How many</p><p>At most f of 2f+1 nodes down. With f+1, writes stop instead of going wrong.</p></div>
+<div class="card"><p class="tag">Network</p><p>Messages can be lost or delayed, the network can partition. Fixed set of 3 or 5 nodes.</p></div>
+</div>
+<div class="cards" style="margin-top:32px">
+<div class="card"><p class="tag">Clocks</p><p>Safety never uses a clock. Lease expiry uses the leader's clock: skew only re-runs a job sooner or later.</p></div>
+<div class="card"><p class="tag">Jobs</p><p>A job may run twice, but only one result is accepted. So jobs must be safe to re-run (true for eval jobs).</p></div>
+<div class="card"><p class="tag">Users</p><p>Trusted workers and clients with unique ids; no authentication. Small text commands.</p></div>
+</div>
+<aside>The design rests on a few assumptions. Nodes fail by crashing, never by lying. At most two of five can be down at once; with three down, writes stop instead of going wrong. The network can lose messages or partition. No safety rule uses a clock; clock skew only makes a job re-run a bit sooner or later. The most important one: a job may run twice, but only one result is ever accepted, so jobs must be safe to re-run, which is true for evaluation jobs. And workers are trusted.</aside>
+</section>
