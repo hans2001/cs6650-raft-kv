@@ -12,45 +12,28 @@
     ]
   },
   "title": "RaftQueue: a fault-tolerant job scheduler on Raft",
-  "cover": "cover",
+  "cover": "intro",
   "order": [
-    "cover",
-    "problem",
-    "arch",
+    "intro",
+    "design",
     "assumptions",
     "demo",
-    "jobsplot",
-    "raft",
-    "clientpath",
-    "jobs",
-    "testing",
-    "e1",
-    "e5",
-    "e4",
-    "e9",
-    "bugs",
+    "results1",
+    "results2",
     "wrapup"
   ],
   "sections": {
     "s1": {
-      "description": "The problem and what I built: Raft underneath, a job layer on top.",
-      "start": "cover"
+      "description": "Problem, goals, design and assumptions.",
+      "start": "intro"
     },
     "s2": {
-      "description": "See it work: a live demo with faults, then what happened.",
+      "description": "Live demo in the terminal.",
       "start": "demo"
     },
     "s3": {
-      "description": "Why it works: Raft rules, the client path and the job table.",
-      "start": "raft"
-    },
-    "s4": {
-      "description": "How well it works, including the weaknesses, measured on Khoury.",
-      "start": "testing"
-    },
-    "s5": {
-      "description": "Bugs the tests found, limits, course concepts and lessons.",
-      "start": "bugs"
+      "description": "Results with insights, then limits and lessons.",
+      "start": "results1"
     }
   },
   "faces": {

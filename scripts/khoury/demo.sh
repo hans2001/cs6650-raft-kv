@@ -21,7 +21,7 @@ leader_id() {
 }
 
 screen() {
-    local t=$1 stats=$2
+    local t=$1 stats=$2; CUR_LEADER=""
     [[ -t 1 ]] && printf '\033[H\033[2J'
     printf 'RaftQueue live demo  |  %d jobs x %d ms, 8 workers, 5 Raft nodes  |  t = %5.1f s\n\n' "$NJ" "$WMS" "$t"
     printf '  %-6s %-10s %-9s %-6s %s\n' NODE HOST ROLE TERM COMMIT
@@ -32,7 +32,7 @@ screen() {
         role=$(sed -n 's/.*role=\([a-z]*\).*/\1/p' <<<"$s"); term=$(sed -n 's/.*term=\([0-9]*\).*/\1/p' <<<"$s")
         commit=$(sed -n 's/.*commit=\([0-9]*\).*/\1/p' <<<"$s")
         if [[ -z "$role" ]]; then printf '  %-6s %-10s %-9s\n' "node$id" "${NODE_HOSTS[$id]}" "DOWN"; continue; fi
-        [[ $role == leader ]] && role="LEADER *"
+        [[ $role == leader ]] && { role="LEADER *"; CUR_LEADER=$id; }
         printf '  %-6s %-10s %-9s %-6s %s\n' "node$id" "${NODE_HOSTS[$id]}" "$role" "$term" "$commit"
     done < $C
     printf '\n  jobs: %s\n\n' "$stats"
@@ -47,18 +47,22 @@ for ((k = 1; k <= 8; k++)); do
     bash $KH on "$(whost $k)" "(nohup ./src/worker $C $k $WDIR/worker_$k.jsonl 600 > /dev/null 2>&1 < /dev/null & echo \$! > $WDIR/worker_$k.pid)" >/dev/null 2>&1
 done
 
-t0=$(now_ms); step=0; final=""
+t0=$(now_ms); step=0; final=""; KILL_T=""; FAIL_MS=""; L=""
 while :; do
     t=$(( $(now_ms) - t0 )); ts=$(awk -v t="$t" 'BEGIN { printf "%.1f", t / 1000 }')
     if (( step == 0 && t >= 5000 )); then wsig -9 1; wsig -9 2; EVENTS+=(">>> t=${ts}s  kill -9 workers 1 and 2 (their leases expire after 3 s)"); step=1; fi
     if (( step == 1 && t >= 8000 )); then wsig -STOP 3; EVENTS+=(">>> t=${ts}s  pause worker 3 (SIGSTOP)"); step=2; fi
     if (( step == 2 && t >= 11000 )); then
         L=$(leader_id); bash $KH kill "$L" >/dev/null 2>&1
-        EVENTS+=(">>> t=${ts}s  kill -9 the Raft leader (node$L)"); step=3
+        EVENTS+=(">>> t=${ts}s  kill -9 the Raft leader (node$L)"); step=3; KILL_T=$t
     fi
     if (( step == 3 && t >= 15000 )); then wsig -CONT 3; EVENTS+=(">>> t=${ts}s  resume worker 3 (it reports a job someone else finished)"); step=4; fi
     stats=$(timeout 3 ./src/jobctl $C stats 2>/dev/null)
     screen "$(awk -v t="$t" 'BEGIN { print t / 1000 }')" "$stats"
+    if [[ -n $KILL_T && -z $FAIL_MS && -n $CUR_LEADER && $CUR_LEADER != "$L" ]]; then
+        FAIL_MS=$(( $(now_ms) - t0 - KILL_T ))
+        EVENTS+=(">>> new leader node$CUR_LEADER, seen ${FAIL_MS} ms after the kill (upper bound: the screen refreshes every ~0.5 s)")
+    fi
     [[ $stats == *"done=$NJ "* && $step -ge 4 ]] && { final=$stats; break; }
     (( t > 180000 )) && { echo "TIMEOUT"; break; }
     sleep 0.5
@@ -72,6 +76,13 @@ r = [json.loads(l) for l in sys.stdin if l.strip()]
 ok = collections.Counter(x['job'] for x in r if x['status'] == 'OK')
 st = collections.Counter(x['status'] for x in r)
 once = sum(ok[j] == 1 for j in range(1, nj + 1))
+note = {'w1': 'killed at t=5 s', 'w2': 'killed at t=5 s', 'w3': 'paused t=8..15 s'}
+per = collections.defaultdict(collections.Counter)
+for x in r: per[x['worker']][x['status']] += 1
+print('\n  PER WORKER    OK   DUP  LOST')
+for w in sorted(per, key=lambda w: int(w[1:])):
+    c = per[w]; print(f'  {w:<10} {c[\"OK\"]:>5} {c[\"DUP\"]:>5} {c[\"LOST\"]:>5}   {note.get(w, \"\")}')
 print(f'\n  RESULT: {once}/{nj} jobs accepted exactly once; duplicates accepted: {sum(c > 1 for c in ok.values())}; late results answered DUP: {st[\"DUP\"]}')
 " "$NJ" <<<"$recs"
+[[ -n $FAIL_MS ]] && echo "  Leader failover: new leader seen ${FAIL_MS} ms after kill -9 (upper bound, refresh-limited)"
 bash $KH stop >/dev/null 2>&1

@@ -1,0 +1,30 @@
+<section id="design" class="alt">
+<p class="eyebrow">DESIGN · TWO LAYERS</p>
+<h2>Raft agrees on one log; the job table is what that log means</h2>
+<div class="flow">
+<div class="box">Workers · clients · jobctl</div><span>→ any node, redirected →</span>
+<div class="box leader">Leader appends the command</div><span>→</span>
+<div class="box">Majority stores it = commit</div><span>→</span>
+<div class="box">Every node applies in order</div>
+</div>
+<div class="cards" style="margin-top:28px">
+<div class="card c">
+<p class="tag">Layer 1 · Raft (consensus)</p>
+<ul class="b">
+<li><b>Election:</b> random 150–300 ms timeout; vote only for an up-to-date log</li>
+<li><b>Replication:</b> check prevLogIndex/Term; truncate only on a conflict</li>
+<li><b>Commit:</b> stored on a majority <i>and</i> from the current term (Figure 8)</li>
+<li><b>Client path:</b> Propose → wait until applied → same term? else RETRY. Reads go through the log → linearizable</li>
+<li><b>Persistence:</b> durable before visible: fsync before any reply; one fsync per 10 ms batch</li>
+</ul></div>
+<div class="card c">
+<p class="tag">Layer 2 · Job table (replicated state machine)</p>
+<p class="mono sm">PENDING ─LEASE→ LEASED ─COMPLETE(holder)→ DONE<br>&nbsp;&nbsp;&nbsp;↑______EXPIRE (lease_until ≤ now)______|</p>
+<ul class="b">
+<li><b>Deterministic:</b> apply never reads a clock; the leader stamps its time into LEASE / HEARTBEAT / EXPIRE. Ordered map → lowest-id job</li>
+<li><b>Idempotent:</b> a retried LEASE returns the job already held</li>
+<li><b>Exactly-once result:</b> COMPLETE only from the holder; already DONE → DUP</li>
+</ul></div>
+</div>
+<aside>The design has two layers. Every request, from a worker, a client or the job tool, can go to any node and is redirected to the leader. The leader appends it to its log, it commits once a majority stores it, and then every node applies it in the same order. Layer one is Raft. Elections use a random timeout, replication truncates a follower's log only on a real conflict, an entry commits only when a majority has it and it is from the current term, and a client gets OK only if its entry is still there after it is applied; otherwise RETRY. Reads also go through the log, so they are linearizable. For persistence, nothing is acknowledged before it is on disk, and one fsync covers a whole ten-millisecond batch. Layer two is the job table. Each job is pending, leased or done. The key rule is determinism: apply never reads a clock, the leader writes its time into the command, so all five nodes compute the same table. And a result is accepted only from the current lease holder, so a late result is DUP.</aside>
+</section>
