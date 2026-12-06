@@ -1,20 +1,70 @@
 {
   "v": 5,
-  "createdOnFiles": {"v": 1, "at": "2026-11-21T02:30:00Z"},
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-21T02:30:00Z"
+  },
   "lists": "css",
-  "format": {"v": 1, "shared": ["project/deck.css"]},
+  "format": {
+    "v": 1,
+    "shared": [
+      "project/deck.css"
+    ]
+  },
   "title": "RaftQueue: a fault-tolerant job scheduler on Raft",
   "cover": "cover",
-  "order": ["cover", "problem", "arch", "raft", "clientpath", "jobs", "testing", "demo", "e1", "e5", "e4", "jobsplot", "e9", "bugs", "wrapup"],
+  "order": [
+    "cover",
+    "problem",
+    "arch",
+    "demo",
+    "jobsplot",
+    "raft",
+    "clientpath",
+    "jobs",
+    "testing",
+    "e1",
+    "e5",
+    "e4",
+    "e9",
+    "bugs",
+    "wrapup"
+  ],
   "sections": {
-    "s1": {"description": "The problem and the design: Raft underneath, a job layer on top.", "start": "cover"},
-    "s2": {"description": "How it was tested, and the evaluation on the Khoury cluster.", "start": "testing"},
-    "s3": {"description": "Bugs the tests found, what was achieved, what I learned.", "start": "bugs"}
+    "s1": {
+      "description": "The problem and what I built: Raft underneath, a job layer on top.",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "See it work: a live demo with faults, then what happened.",
+      "start": "demo"
+    },
+    "s3": {
+      "description": "Why it works: Raft rules, the client path and the job table.",
+      "start": "raft"
+    },
+    "s4": {
+      "description": "How well it works, including the weaknesses, measured on Khoury.",
+      "start": "testing"
+    },
+    "s5": {
+      "description": "Bugs the tests found, limits, course concepts and lessons.",
+      "start": "bugs"
+    }
   },
   "faces": {
-    "space-grotesk": {"family": "Space Grotesk", "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap"},
-    "inter": {"family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap"},
-    "jetbrains-mono": {"family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap"}
+    "space-grotesk": {
+      "family": "Space Grotesk",
+      "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap"
+    },
+    "inter": {
+      "family": "Inter",
+      "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap"
+    },
+    "jetbrains-mono": {
+      "family": "JetBrains Mono",
+      "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap"
+    }
   },
   "designSystems": []
 }

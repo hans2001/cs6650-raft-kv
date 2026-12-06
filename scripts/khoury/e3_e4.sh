@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# E3 and E4 on Khoury (client and ctl on linux-080).
+# E3 and E4 on Khoury (client and ctl on the first KH_CLIENTS host).
 #   scripts/khoury/e3_e4.sh e3   3 nodes: isolate the leader, write 5 entries into it, heal
 #   scripts/khoury/e3_e4.sh e4   5 nodes: kill leader + 1, then a 3rd (no majority), restart one
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.."; source scripts/khoury/hosts.sh
 KH=scripts/khoury/kh.sh; mkdir -p results/raw
-now() { bash $KH on 080 "date +%s%3N"; }
+now() { bash $KH on $C1 "date +%s%3N"; }
 client_bg() {   # <conf> <threads> <seconds> <hist>
-    bash $KH on 080 "(nohup ./src/client $1 $2 100000000 $4 10 50 $3 > $4.out 2>&1 < /dev/null &)"
+    bash $KH on $C1 "(nohup ./src/client $1 $2 100000000 $4 10 50 $3 > $4.out 2>&1 < /dev/null &)"
 }
 
 case "${1:-}" in
 e3)
     RAW=results/raw/e3; rm -rf "$RAW"; mkdir -p "$RAW"; C=cluster_khoury3.conf
     bash $KH start 3; sleep 2
-    L=$(bash $KH leader); LIP=10.200.125.$((75 + L)); echo "old leader = node$L"
+    L=$(bash $KH leader); LIP=$(awk -v i="$L" '$1 == i { print $2 }' $C); echo "old leader = node$L"
     client_bg $C 2 12 /tmp/e3.jsonl; sleep 1
-    bash $KH on 080 "bash scripts/partition.sh $C $L; for k in 1 2 3 4 5; do ./src/ctl $LIP 12000 propose 'PUT minority_k\$k lost'; done"
+    bash $KH on $C1 "bash scripts/partition.sh $C $L; for k in 1 2 3 4 5; do ./src/ctl $LIP $KH_PORT propose 'PUT minority_k\$k lost'; done"
     sleep 3
-    bash $KH on 080 "for i in 0 1 2; do timeout 2 ./src/ctl 10.200.125.\$((75 + i)) 12000 status; done"
-    bash $KH on 080 "bash scripts/heal.sh $C"
+    bash $KH on $C1 "grep -v ^# $C | while read -r id ip port _; do timeout 2 ./src/ctl \$ip \$port status; done"
+    bash $KH on $C1 "bash scripts/heal.sh $C"
     sleep 10
-    bash $KH on 080 "cat /tmp/e3.jsonl.out; python3 scripts/check_e2.py /tmp/e3.jsonl; bash scripts/check_hashes.sh $C; cp /tmp/e3.jsonl /tmp/raftq/ 2>/dev/null"
+    bash $KH on $C1 "cat /tmp/e3.jsonl.out; python3 scripts/check_e2.py /tmp/e3.jsonl; bash scripts/check_hashes.sh $C; cp /tmp/e3.jsonl /tmp/raftq/ 2>/dev/null"
     bash $KH collect "$RAW"; bash $KH stop
     python3 scripts/analyze.py check "$RAW"
     python3 - "$RAW" "$L" <<'PY'
@@ -45,8 +45,8 @@ e4)
     sleep 4; a=$(bash $KH kill $T | head -1); echo "{\"t\":$a,\"what\":\"kill a 3rd (2 alive)\"}" >> "$RAW/marks.jsonl"
     sleep 5; a=$(now); bash $KH restart $T; echo "{\"t\":$a,\"what\":\"restart one (3 alive)\"}" >> "$RAW/marks.jsonl"
     sleep 12
-    bash $KH on 080 "cat /tmp/e4.jsonl.out; python3 scripts/check_e2.py /tmp/e4.jsonl --allow-failed; bash scripts/check_hashes.sh $C"
-    bash $KH on 080 "cat /tmp/e4.jsonl" > "$RAW/hist.jsonl"
+    bash $KH on $C1 "cat /tmp/e4.jsonl.out; python3 scripts/check_e2.py /tmp/e4.jsonl --allow-failed; bash scripts/check_hashes.sh $C"
+    bash $KH on $C1 "cat /tmp/e4.jsonl" > "$RAW/hist.jsonl"
     bash $KH collect "$RAW"; bash $KH stop
     python3 scripts/analyze.py check "$RAW"
     python3 - "$RAW" <<'PY'

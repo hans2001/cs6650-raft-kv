@@ -17,5 +17,5 @@
 <div class="card in" style="--i:6"><p><b>Every node</b>: committed log → applier → state machine (KV map + job table). Same log, same order, deterministic apply → same state everywhere.</p></div>
 </div>
 </div>
-<aside>Clients, workers and the job submitter all send plain text commands to the cluster. Followers redirect them to the leader. The leader appends each command to its log and replicates it; once a majority has it, it is committed, and every node applies it to its own state machine in log order. Because every node applies the same log in the same order, and apply is deterministic, every node ends with the same KV map and the same job table. That is why a new leader can continue exactly where the old one stopped.</aside>
+<aside>Clients, workers and the job submitter send text commands to the cluster; followers redirect them to the leader. The leader appends each command to its log and replicates it. Once a majority has it, it is committed, and every node applies it in log order. Same log, same order, deterministic apply: every node ends with the same KV map and job table. That is why a new leader continues exactly where the old one stopped.</aside>
 </section>

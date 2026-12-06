@@ -1,7 +1,12 @@
-<section id="jobsplot" class="alt">
-<p class="eyebrow">E6–E8 · JOBS UNDER FAILURES</p>
-<h2>600 of 600 jobs, each accepted exactly once</h2>
-<img class="in" src="/_blob/3148301ec32a4a9386a4c1fc73cf3b7b" alt="Jobs completed per second over 23 seconds with 8 workers on 5 nodes: about 30 to 37 per second, about 22 after two workers are killed and one is paused, back to about 28 after the paused worker resumes; killing the Raft leader at 9 seconds leaves no visible dip" style="width:1420px; height:600px; object-fit:contain">
-<p class="small" style="margin-top:16px">Killed workers’ leases expired and their jobs were redone by others; the paused worker’s late result was answered DUP; the leader crash is invisible at 1 s resolution (failover ≈ 170 ms).</p>
-<aside>This is the headline experiment: six hundred jobs, eight workers on three machines, five Raft nodes. At four and a half seconds I kill two workers, then pause a third for four seconds, longer than its lease, then kill the Raft leader, then resume the paused worker. Throughput follows the number of live workers. The killed workers’ jobs come back after their leases expire. The paused worker wakes up and reports a job that someone else already finished; it gets DUP. In the end all six hundred jobs are done and every job was accepted exactly once.</aside>
+<section id="jobsplot">
+<p class="eyebrow">WHAT JUST HAPPENED · SAME SCENARIO, MEASURED (E6–E8)</p>
+<h2>Each fault is absorbed by one mechanism</h2>
+<img class="in" src="/_blob/3148301ec32a4a9386a4c1fc73cf3b7b" alt="Jobs completed per second over 23 seconds with 8 workers on 5 nodes: about 30 to 37 per second, about 22 after two workers are killed and one is paused, back to about 28 after the paused worker resumes; killing the Raft leader at 9 seconds leaves no visible dip" style="width:1000px; height:320px; object-fit:contain">
+<div class="steps" style="margin-top:24px">
+<div class="step"><p class="n">Worker dies</p><p>lease expires after 3 s, job goes back to PENDING, another worker redoes it</p></div>
+<div class="step"><p class="n">Worker late</p><p>its job was re-leased; its late COMPLETE gets DUP and changes nothing</p></div>
+<div class="step"><p class="n">Leader dies</p><p>new leader in ~170 ms; the job table is in the log, so nothing is lost</p></div>
+<div class="step"><p class="n">Result</p><p>600 / 600 jobs accepted exactly once; throughput tracks live workers</p></div>
+</div>
+<aside>Here is the same scenario as a measured run. Jobs per second follow the number of live workers: about 37 with eight, about 22 with five. Each fault is handled by one mechanism. A dead worker's lease expires and its job is redone by someone else. A late worker gets DUP, so there is never a second result. A dead leader is replaced in about 170 milliseconds, too fast to see at one-second resolution, and because the job table lives in the Raft log, the new leader has every lease and every result. Next: why these mechanisms are correct.</aside>
 </section>

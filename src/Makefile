@@ -2,12 +2,13 @@
 # make debug    -> same, with -g -O0 -fsanitize=address,undefined (use while developing)
 # make clean
 # make test     -> builds + runs ../tests/raft_unit_test.cpp with sanitizers
-# On Khoury (no libubsan installed) add SAN=address:  make debug SAN=address / make test SAN=address
+# Sanitizers: address+undefined when the compiler can link both; otherwise (Khoury has no
+# libubsan) address only. Override with SAN=..., e.g. make test SAN=address
 
 CXX      := g++
 CXXFLAGS := -Wall -Wextra -std=c++17 -O2 -MMD -MP
 LDFLAGS  := -pthread
-SAN      ?= address,undefined
+SAN      ?= $(shell echo 'int main(){}' | $(CXX) -x c++ -fsanitize=address,undefined - -o /dev/null 2>/dev/null && echo address,undefined || echo address)
 
 COMMON := Socket.o Wire.o RaftMessages.o PeerClient.o EventLog.o RaftNode.o StateMachine.o Storage.o
 

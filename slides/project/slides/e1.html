@@ -7,8 +7,8 @@
 <p class="big">171 ms</p>
 <p class="big-label">median failover, kill -9 the leader, 3 nodes</p>
 <p class="lead">p90 265 ms, max 379 ms. Never two leaders in one term.</p>
-<p class="small" style="margin-top:24px">≈ the remaining election timeout (150–300 ms, minus up to 50 ms since the last heartbeat) plus one vote round; the tail is split votes.</p>
+<p class="small" style="margin-top:24px">≈ the remaining election timeout plus one vote round.<br><b>Weakness:</b> the tail (max 379 ms) is split votes, a second election round. During failover no write can commit.</p>
 </div>
 </div>
-<aside>E1 kills the leader thirty times on three Khoury machines. Every time a new leader was elected, and no term ever had two leaders. The median failover is 171 milliseconds. That matches the design: a follower notices the leader is gone when its random 150 to 300 millisecond timeout fires, minus the time since the last heartbeat, and then one round of voting. The slowest runs are split votes.</aside>
+<aside>E1 kills the leader thirty times on three Khoury machines. Every time a new leader was elected, and no term ever had two leaders. The median is 171 milliseconds: a follower's random 150 to 300 millisecond timeout fires, then one round of voting. The weakness is the tail: the slowest runs are split votes, where nobody gets a majority and the election repeats. And for those few hundred milliseconds, nothing can commit.</aside>
 </section>

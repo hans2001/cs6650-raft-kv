@@ -2,7 +2,7 @@
 # E1 on Khoury: kill -9 the leader <runs> times (3 nodes); failover time = first
 # became_leader after the kill minus the kill time (both taken on the Khoury machines).
 #   scripts/khoury/e1_failover.sh [runs=30]      -> results/e1_failover.csv
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.."; source scripts/khoury/hosts.sh
 RUNS=${1:-30}; KH=scripts/khoury/kh.sh; RAW=results/raw/e1; mkdir -p results "$RAW"; rm -f "$RAW"/*
 bash $KH start 3; sleep 2
 : > "$RAW/kills.txt"

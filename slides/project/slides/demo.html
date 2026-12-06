@@ -1,11 +1,13 @@
 <section id="demo" class="alt">
-<p class="eyebrow">DEMO</p>
-<h2>[Recorded terminal demo, about 2 minutes]</h2>
-<div class="cards">
-<div class="card"><p class="tag">Pane 1</p><p>Live status of the 5 nodes: role, term, leader, commit index</p></div>
-<div class="card"><p class="tag">Pane 2</p><p>jobctl stats: pending / leased / done / dup, counting up to 600</p></div>
-<div class="card"><p class="tag">Pane 3</p><p>Commands: kill 2 workers, pause 1, kill -9 the Raft leader</p></div>
+<p class="eyebrow">DEMO · LIVE ON THE KHOURY CLUSTER</p>
+<h2>600 jobs, 8 workers, 5 Raft nodes, then break things</h2>
+<div class="steps">
+<div class="step"><p class="n">t = 5 s</p><p>kill -9 workers 1 and 2</p></div>
+<div class="step"><p class="n">t = 8 s</p><p>pause worker 3 longer than its 3 s lease</p></div>
+<div class="step"><p class="n">t = 11 s</p><p>kill -9 the Raft leader</p></div>
+<div class="step"><p class="n">t = 15 s</p><p>resume worker 3: it reports a job someone else finished</p></div>
 </div>
-<p class="lead" style="margin-top:48px">Ends at done=600, every job accepted exactly once.</p>
-<aside>[Placeholder: replace this slide with the recorded demo clip. Script: show the five nodes and the job counters; kill two workers and pause one; kill the Raft leader and point at the new term and leader; end when done reaches 600 with one DUP.]</aside>
+<p class="lead" style="margin-top:48px">Watch: the leader moves to a new node, the counters keep going, and the run ends at done = 600 with exactly one DUP.</p>
+<p class="small mono" style="margin-top:24px">scripts/khoury/demo.sh · 600 jobs × 300 ms</p>
+<aside>This is the system running on five Khoury machines: the Raft nodes at the top, the job counters below. At five seconds I kill two workers, and at eight I pause a third. Their jobs stop; three seconds later their leases expire and other workers pick them up. At eleven seconds I kill the Raft leader. A new node becomes leader in a fraction of a second, and the counters keep going. At fifteen seconds the paused worker wakes up and reports a job someone else already finished. The run ends with all six hundred jobs done, each accepted exactly once, and one late result answered DUP.</aside>
 </section>

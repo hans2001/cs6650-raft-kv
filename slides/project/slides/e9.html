@@ -7,8 +7,8 @@
 <p class="big">133/s</p>
 <p class="big-label">with 16 workers, 83% of ideal</p>
 <p class="lead">Each job costs 2 Raft round trips (LEASE, COMPLETE) ≈ 15 ms on top of its 100 ms: 100 / 115 ≈ 87%.</p>
-<p class="small" style="margin-top:24px">The leader is not a bottleneck up to 16 workers.</p>
+<p class="small" style="margin-top:24px"><b>Cost:</b> ~15% per job goes to consensus. The leader is not yet the bottleneck at 16 workers.</p>
 </div>
 </div>
-<aside>E9 adds workers from one to sixteen with hundred-millisecond jobs. Throughput grows linearly, from 8.7 to 133 jobs per second, at about 85 percent of ideal. The missing 15 percent is explained by the two Raft round trips each job needs, one for LEASE and one for COMPLETE, about 15 milliseconds on top of the job itself. Up to sixteen workers the leader is not the bottleneck.</aside>
+<aside>E9 adds workers from one to sixteen with hundred-millisecond jobs. Throughput grows linearly, up to 133 jobs per second, about 85 percent of ideal. The cost is consensus: every job needs two Raft round trips, LEASE and COMPLETE, about 15 milliseconds on top of the job. With longer real jobs, like LLM evaluations, that overhead becomes negligible.</aside>
 </section>
