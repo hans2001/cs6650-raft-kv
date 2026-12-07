@@ -6,10 +6,10 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 |---|---|---|---|---|---|
 | 1 | Intro: problem + goals | 188 | 1:27 | | |
 | 2 | Design + scope | 317 | 2:26 | | |
-| 3 | Demo slide, then TERMINAL | 117 | 1:51 (slide + max(60 s run, live talk)) | | |
-| 4 | Evaluation: three plots | 101 | 0:47 | | |
+| 3 | Demo slide, then TERMINAL | 71 | 1:30 (slide + max(60 s run, live talk)) | | |
+| 4 | Evaluation: three plots | 76 | 0:35 | | |
 | 5 | Wrap-up | 178 | 1:22 | | |
-| | **Total** | | **7:53** | | |
+| | **Total** | | **7:20** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -35,27 +35,25 @@ So how does this fix the three problems? "Takes job 1" is actually a three-secon
 
 So when does this work? We assume crash faults, not Byzantine: a machine can crash, but it never lies. We can lose two of the five machines. Lose a third, and writes stop, instead of going wrong. And since a job may run twice, jobs must be safe to re-run. And in the demo, I'll break the system within those limits.
 
-## 3. Demo slide, then TERMINAL  (~1:51)
+## 3. Demo slide, then TERMINAL  (~1:30)
 
-**Do:** Walk the four steps on the slide (predict), then Alt+Tab to the terminal on linux-080. Type `hostname` + Enter, then press Enter on scripts/khoury/demo.sh (already typed). From then on just read the bold >> SAY line each time a new one appears: its numbers are the real ones from this run, and each line only appears once the effect has actually happened. When the last SAY prints, Alt+Tab back to the deck.
+**Do:** Sweep across the four steps in one breath (details come in the terminal), then Alt+Tab to the terminal on linux-080. Type `hostname` + Enter, then press Enter on scripts/khoury/demo.sh (already typed). From then on just read the bold >> SAY line each time a new one appears: its numbers are the real ones from this run, and each line only appears once the effect has actually happened. When the last SAY prints, Alt+Tab back to the deck.
 
-**Say:** So before the demo, let's see what the script does. It runs five Raft nodes and eight workers on eight machines, submits nine hundred jobs, and then breaks things on a timer. So here's what we expect.
-
-At five seconds, we kill workers one and two. Their leases should run out, and their jobs go to other workers, right? At twelve, we pause worker three, same thing. At twenty, we kill the leader, and we expect a new leader in under a second. And at twenty-eight, worker three wakes up and sends a late result, and it should be rejected, just like we designed.
+**Say:** So before the demo: five Raft nodes, eight workers, nine hundred jobs, and we break things on a timer. We kill two workers, pause a third, kill the leader, then wake the paused worker up. We expect their jobs to move to other workers, a new leader in under a second, and the late result to be rejected.
 
 So let's see if that actually happens.
 
 [After hostname:] I'm on a Khoury lab machine. [Press Enter. Then read each bold SAY line on the terminal as it appears. Point at the JOB MOVES column when a job moves.]
 
-## 4. Evaluation: three plots  (~0:47)
+## 4. Evaluation: three plots  (~0:35)
 
-**Do:** Back in the deck. Left plot (top line, then bottom line) → middle → right, one message each; end on the Also checked strip.
+**Do:** Back in the deck. ONE sentence per plot, left → middle → right. Do not re-explain the demo or the timeout trade-off (save it for Q&A). Also checked: let them read it. Target 1:00; if the timer is past 7:30 when you arrive, say only the bold captions.
 
-**Say:** Here's the same demo as a plot. Top: jobs finished per second. Bottom: how many workers are holding a job. When workers die, the bottom line drops three seconds later, that's the lease running out, and the top line drops with it. The leader kill is just a short dip. So a fault only costs capacity, and all nine hundred jobs still got exactly one result.
+**Say:** This is the same demo as a plot. Each fault only costs that worker's share, and you can see the lease as this three-second gap before the line drops. And all nine hundred jobs still got exactly one result.
 
 In the middle: a failover takes about 171 milliseconds, set by the election timeout.
 
-On the right: throughput stops at about ten thousand a second, because everything goes through one leader. That's the main limit.
+On the right: up to 64 clients it scales linearly, then everyone waits on the one leader. That's the limit of this design.
 
 ## 5. Wrap-up  (~1:22)
 

@@ -7,9 +7,9 @@
 <div style="flex:1.55"><img src="/_blob/d17a2e4f3734b36bdb824dde0fc9284b" alt="KV throughput and p99 latency vs client threads 1 to 512 for 3 and 5 nodes: linear to 64 threads at 10 ms, peak about 10,000 ops/s at 128 to 256, drop at 512 with p99 about 150 ms" style="height:270px"><p class="ins"><b>The limit:</b> flat latency up to 64 clients, then capped at ~10k ops/s: <b>everyone queues at the one leader.</b></p></div>
 </div>
 <div class="strip"><b>Also checked:</b> partitions · killing the whole cluster (0 lost writes) · 334 random faults · 112 unit checks. <b>Every run:</b> at most one leader per term, identical logs, no stale read.</div>
-<aside>Here's the same demo as a plot. Top: jobs finished per second. Bottom: how many workers are holding a job. When workers die, the bottom line drops three seconds later, that's the lease running out, and the top line drops with it. The leader kill is just a short dip. So a fault only costs capacity, and all nine hundred jobs still got exactly one result.
+<aside>This is the same demo as a plot. Each fault only costs that worker's share, and you can see the lease as this three-second gap before the line drops. And all nine hundred jobs still got exactly one result.
 
 In the middle: a failover takes about 171 milliseconds, set by the election timeout.
 
-On the right: throughput stops at about ten thousand a second, because everything goes through one leader. That's the main limit.</aside>
+On the right: up to 64 clients it scales linearly, then everyone waits on the one leader. That's the limit of this design.</aside>
 </section>
