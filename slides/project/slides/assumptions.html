@@ -9,11 +9,11 @@
 <div class="card"><p class="tag">Unreliable network</p><p>Messages can be lost or late, and the network can partition. Only the majority side makes progress; the system stays correct.</p></div>
 <div class="card"><p class="tag">Jobs are safe to re-run</p><p>A slow worker loses its lease and the job is redone, so a job may run twice. Only one result is accepted.</p></div>
 </div>
-<aside>So when does this system actually work? // First, we assume crash faults, / not **Byzantine** faults. / So a machine can crash, / but it never lies.
+<aside>So when does this system actually work? First, we assume crash faults, not Byzantine faults. So a machine can crash, but it never lies.
 
-Second, Raft needs a **majority** to commit, / so we can lose two of the five machines. // If we lose a third one, / writes just **stop**, / instead of going wrong. // So we pick **consistency** over availability. // And a network partition works the same way: / only the majority side keeps going.
+Second, Raft needs a majority to commit, so we can lose two of the five machines. If we lose a third one, writes just stop, instead of going wrong. So we pick consistency over availability. And a network partition works the same way: only the majority side keeps going.
 
-And last, / since a slow worker's job can be redone, / a job may run **twice**. // So jobs must be safe to re-run: / doing the same job twice should do no harm.
+And last, since a slow worker's job can be redone, a job may run twice. So jobs must be safe to re-run: doing the same job twice should do no harm.
 
-And in the demo, / I'll break the system **within** these limits.</aside>
+And in the demo, I'll break the system within these limits.</aside>
 </section>

@@ -11,9 +11,9 @@
 <p class="tag">What I built, all working</p>
 <p>Raft (election + replication) → a key-value store that always reads the latest write → a job queue with leases and one result per job → everything saved to disk</p>
 </div>
-<aside>Hi, I'm Hans. // So in this project, I built a job queue that **keeps working** when machines fail.
+<aside>Hi, I'm Hans. In my internship, I worked on agent evaluation. An AI agent is random, so to evaluate it, you have to run each test many times, and that's a lot of jobs. One machine is way too slow, so you want to spread the jobs over many machines, and let each machine take a job and work on it. So that's why I built this: a job queue that keeps working when machines fail. And the same idea applies to any system that hands out work like this.
 
-So picture it: / you submit jobs, / workers grab a job, run it, / and send back the result. // Sounds simple, right? / But machines **fail**, / and that gives us three problems. // First, a worker can **crash** in the middle of a job, / so the job never finishes. // Second, a worker can be **slow**: / it comes back late, / and sends a second result for a job someone else already did. // And third, the machine running the queue can **die**, / and take every job with it.
+So picture it: you submit a job, a worker grabs the job, runs it, and sends back the result. Sounds simple, right? But machines always fail, and that gives us three problems. The first one is, a worker can crash in the middle of a job, so the job never finishes, right? Secondly, a worker can be slow, come back late, and send a second result for a job someone else already did. And third, the machine running the queue can die, and take every job with it.
 
-So here's what I built. // At the bottom, **Raft**, / which keeps the same log on five machines, / even when some of them crash. // On top of it, / a key-value store where you always read the **latest** value, / and the job queue, / where every job gets done / and gets **exactly one** result. // And everything is saved to disk, / so it survives a restart.</aside>
+So here's what I built. At the bottom, Raft, which keeps the same log on five machines, even when some of them crash. On top of it, a key-value store where you always read the latest value, and the job queue, where every job gets done and gets exactly one result. And everything is saved to disk, so it survives a restart.</aside>
 </section>
