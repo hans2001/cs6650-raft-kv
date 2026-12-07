@@ -5,13 +5,13 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | # | Slide | Words | Estimate | Rehearsal 1 | Rehearsal 2 |
 |---|---|---|---|---|---|
 | 1 | Intro: problem + goals | 188 | 1:27 | | |
-| 2 | Design: two layers | 213 | 1:38 | | |
+| 2 | Design: two layers | 256 | 1:58 | | |
 | 3 | Assumptions | 103 | 0:48 | | |
 | 4 | Demo slide, then TERMINAL | 117 | 1:51 (slide + max(60 s run, live talk)) | | |
 | 5 | Results 1: correctness under failures | 154 | 1:11 | | |
 | 6 | Results 2: speed and its limits | 144 | 1:06 | | |
 | 7 | Wrap-up | 141 | 1:05 | | |
-| | **Total** | | **9:06** | | |
+| | **Total** | | **9:26** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -25,17 +25,15 @@ So let's picture it. You submit a job, a worker grabs the job, runs it, and send
 
 So here's what I built. At the bottom, Raft, which keeps the same log on five machines. On top of that, the job queue, where every job gets done and gets exactly one result, plus a small key-value store. And everything is saved to disk, so it survives a restart.
 
-## 2. Design: two layers  (~1:38)
+## 2. Design: two layers  (~1:58)
 
-**Do:** Point at the top arrow row first, then left card (Layer 1), then right card (Layer 2).
+**Do:** Paragraph 1: top arrow row, then left card (Layer 1). Paragraph 2: the four log lines on the right. Paragraph 3: the three bold fixes under them.
 
-**Say:** So how do five machines keep one queue? With Raft. Every machine keeps a copy of the same log, which is just a list of commands. The leader puts requests in order and copies them to the others, and once a majority has one, it's committed. If the leader dies, the rest elect a new one.
+**Say:** So how do five machines keep one queue? With Raft. Basically, every machine keeps its own copy of the same log, which is just a list of commands, right? One machine is elected as the leader. Every request goes to the leader, the leader puts it in order, and copies it to the others. And once a majority has it, it's committed. And if the leader fails, the rest just elect a new one. So that's layer one, Raft.
 
-On top of that, the job queue. And the key idea is: every step of a job is just a command in that log. "Submit job 1." "Worker 3 takes job 1." Every second, "worker 3 is still alive." And "worker 3 finished job 1." So every machine knows who holds which job, even after a restart.
+Now layer two. It's basically a job queue that sits on top. Let's follow an example. The client submits a job, and the command "submit job 1" goes into the log. Then a worker takes it, and "worker 3 takes job 1" goes in as well. Every second, the worker sends a heartbeat, so the log gets "worker 3 is still alive". And at the end, "worker 3 finished job 1". So every step of a job is just a line in the log, and every machine that replays it ends up with the same job table, right?
 
-So how does this fix the three problems? Worker 3 doesn't own job 1. It borrows it for three seconds. That's a lease, and every heartbeat renews it. If the worker crashes, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And a new leader has the same log, so it already knows every job.
-
-One more thing: whose clock decides when three seconds is up? The leader's. It writes the time into the log, so every machine agrees.
+So how does this fix the three problems? "Takes job 1" is actually a three-second lease, and every heartbeat renews it. If the worker crashes, the heartbeats stop, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And since the whole job table is in the log, a new leader already has every job, so nothing is lost.
 
 ## 3. Assumptions  (~0:48)
 

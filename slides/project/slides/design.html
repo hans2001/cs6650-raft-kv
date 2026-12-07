@@ -1,35 +1,33 @@
 <section id="design" class="alt">
 <p class="eyebrow">DESIGN · TWO LAYERS</p>
-<h2>Raft agrees on one log; the job table is what that log means</h2>
+<h2>Every step of a job is a line in the Raft log</h2>
 <div class="flow">
-<div class="box">Workers · clients · jobctl</div><span>→ any node, redirected →</span>
-<div class="box leader">Leader appends the command</div><span>→</span>
-<div class="box">Majority stores it = commit</div><span>→</span>
-<div class="box">Every node applies in order</div>
+<div class="box">Request</div><span>→</span>
+<div class="box leader">Leader puts it in order</div><span>→</span>
+<div class="box">Copies it to the others</div><span>→</span>
+<div class="box">Majority has it = committed</div>
 </div>
 <div class="cards" style="margin-top:28px">
 <div class="card c">
-<p class="tag">Layer 1 · Raft (consensus)</p>
+<p class="tag">Layer 1 · Raft</p>
 <ul class="b">
-<li><b>Election:</b> random 150–300 ms timeout; vote only for an up-to-date log</li>
-<li><b>Replication:</b> check prevLogIndex/Term; truncate only on a conflict</li>
-<li><b>Commit:</b> stored on a majority <i>and</i> from the current term (Figure 8)</li>
-<li><b>Client path:</b> Propose → wait until applied → same term? else RETRY. Reads go through the log → linearizable</li>
-<li><b>Persistence:</b> durable before visible: fsync before any reply; one fsync per 10 ms batch</li>
+<li>Every machine keeps a copy of the same log</li>
+<li>One leader orders every request and copies it</li>
+<li>Majority has it → committed</li>
+<li>Leader fails → the rest elect a new one</li>
 </ul></div>
 <div class="card c">
-<p class="tag">Layer 2 · Job table (replicated state machine)</p>
-<p class="mono sm">PENDING ─LEASE→ LEASED ─COMPLETE(holder)→ DONE<br>&nbsp;&nbsp;&nbsp;↑______EXPIRE (lease_until ≤ now)______|</p>
+<p class="tag">Layer 2 · Job queue, as lines in the log</p>
+<p class="mono sm">submit job 1<br>worker 3 takes job 1 &nbsp;&nbsp;(3 s lease)<br>worker 3 is still alive (every 1 s)<br>worker 3 finished job 1</p>
 <ul class="b">
-<li><b>Idempotent:</b> a retried LEASE returns the job already held</li>
-<li><b>Exactly-once result:</b> COMPLETE only from the holder; already DONE → DUP</li>
+<li><b>Crash:</b> heartbeats stop → lease runs out → job back in the queue</li>
+<li><b>Late result:</b> no longer holds the job → rejected</li>
+<li><b>Leader dies:</b> new leader has the same log → every job</li>
 </ul></div>
 </div>
-<aside>So how do five machines keep one queue? With Raft. Every machine keeps a copy of the same log, which is just a list of commands. The leader puts requests in order and copies them to the others, and once a majority has one, it's committed. If the leader dies, the rest elect a new one.
+<aside>So how do five machines keep one queue? With Raft. Basically, every machine keeps its own copy of the same log, which is just a list of commands, right? One machine is elected as the leader. Every request goes to the leader, the leader puts it in order, and copies it to the others. And once a majority has it, it's committed. And if the leader fails, the rest just elect a new one. So that's layer one, Raft.
 
-On top of that, the job queue. And the key idea is: every step of a job is just a command in that log. "Submit job 1." "Worker 3 takes job 1." Every second, "worker 3 is still alive." And "worker 3 finished job 1." So every machine knows who holds which job, even after a restart.
+Now layer two. It's basically a job queue that sits on top. Let's follow an example. The client submits a job, and the command "submit job 1" goes into the log. Then a worker takes it, and "worker 3 takes job 1" goes in as well. Every second, the worker sends a heartbeat, so the log gets "worker 3 is still alive". And at the end, "worker 3 finished job 1". So every step of a job is just a line in the log, and every machine that replays it ends up with the same job table, right?
 
-So how does this fix the three problems? Worker 3 doesn't own job 1. It borrows it for three seconds. That's a lease, and every heartbeat renews it. If the worker crashes, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And a new leader has the same log, so it already knows every job.
-
-One more thing: whose clock decides when three seconds is up? The leader's. It writes the time into the log, so every machine agrees.</aside>
+So how does this fix the three problems? "Takes job 1" is actually a three-second lease, and every heartbeat renews it. If the worker crashes, the heartbeats stop, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And since the whole job table is in the log, a new leader already has every job, so nothing is lost.</aside>
 </section>
