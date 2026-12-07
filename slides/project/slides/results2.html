@@ -12,11 +12,9 @@
 </table>
 <aside>Now, how fast is it, and where does it stop?
 
-The left plot is failover. I killed the leader thirty times and measured how long until a new leader appeared. The x-axis is that time, and the y-axis is the fraction of runs that were done by then. The blue band is the election timeout, 150 to 300 milliseconds: how long a follower waits without hearing from the leader before it runs for leader. Most runs end inside that band, with a median of 171 milliseconds. So the failover time is set by the timeout we chose. The few slower runs are split votes, where two nodes ran at the same time and had to try again.
+The left plot is failover. I killed the leader thirty times. The x-axis is the time until a new leader appeared, the y-axis is the fraction of runs done by then. The blue band is the election timeout: how long a follower waits before it runs for leader. Most runs end inside it, with a median of 171 milliseconds. So failover time is set by the timeout we chose. The slow tail is split votes.
 
-The middle is the key-value store under load: more and more clients send requests at the same time. The left half is throughput, the right half is the latency of the slowest one percent. Up to 64 clients, latency stays flat at about ten milliseconds and throughput grows in a straight line, because the leader sends everything from the same ten milliseconds as one batch. After that, throughput stops at about ten thousand a second, and latency shoots up: requests are just waiting in line at the one leader. That's the main limit of this design. Three and five nodes look the same, because the leader only waits for a majority.
+The middle is the key-value store as more clients send requests at once: throughput on the left, latency of the slowest one percent on the right. Up to 64 clients, latency stays flat at ten milliseconds and throughput grows in a straight line, because the leader batches everything from the same ten milliseconds. Then throughput stops at about ten thousand a second, and latency shoots up: requests are waiting in line at the one leader. That's the main limit of this design.
 
-On the right, the job queue. The dashed line is perfect scaling. We get over 80 percent of it, and the gap is the two trips through Raft that each job needs, one to take it and one to finish it.
-
-And the table: saving to disk costs about three percent, and fifteen at the peak, because one disk write covers a whole batch.</aside>
+On the right, the job queue gets over 80 percent of perfect scaling. The gap is the two trips through Raft each job needs: one to take it, one to finish it.</aside>
 </section>

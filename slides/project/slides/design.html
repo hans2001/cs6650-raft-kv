@@ -25,9 +25,9 @@
 <li><b>Exactly-once result:</b> COMPLETE only from the holder; already DONE → DUP</li>
 </ul></div>
 </div>
-<aside>So how do five machines keep one queue? With Raft. Each machine keeps its own copy of the same log, a list of commands. One machine is elected leader. Every request goes to the leader, which puts it in order and copies it to the others. Once a majority has it, it's committed. If the leader dies, the rest elect a new one. That's layer one.
+<aside>So how do five machines keep one queue? With Raft. Each machine keeps its own copy of the same log, a list of commands. One machine is elected leader. Every request goes to the leader, which orders it and copies it to the others. Once a majority has it, it's committed. If the leader dies, the rest elect a new one. That's layer one.
 
-Layer two is the job queue on top. Let's follow one job. A client submits it, and "submit job 1" goes into the log. A worker takes it: "worker 3 takes job 1" goes in. Every second, a heartbeat, "worker 3 is still alive", goes in. And at the end, "worker 3 finished job 1". So every step of every job is a line in the log, and every machine that replays it, even one that just restarted, gets the same job table.
+Layer two is the job queue on top. Let's follow one job. A client submits it: "submit job 1" goes into the log. A worker takes it: "worker 3 takes job 1". Every second, a heartbeat: "worker 3 is still alive". And at the end: "worker 3 finished job 1". So every step of a job is a line in the log, and every machine that replays it, even after a restart, gets the same job table.
 
-Now the fixes. "Takes job 1" is a three-second lease, and each heartbeat renews it. A crashed worker stops sending heartbeats, so the lease runs out and the job goes back in the queue. A slow worker that comes back late no longer holds the job, so its result is rejected. And since the job table is in the log, a new leader already has every job.</aside>
+Now the fixes. "Takes job 1" is a three-second lease, and each heartbeat renews it. A crashed worker stops sending heartbeats, so the lease runs out and the job goes back in the queue. A slow worker that comes back late no longer holds the job, so its result is rejected. And since the job table is in the log, a new leader has every job.</aside>
 </section>

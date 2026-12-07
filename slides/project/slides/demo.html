@@ -11,15 +11,9 @@
 <div class="card c"><p class="tag">How to read the screen (refreshes twice a second)</p><p>Top: the 5 Raft nodes (role, term). Middle: <span class="mono">pending · leased · done · dup</span>. Bottom: one row per worker: state, the job it holds, <b>lease time left</b>, jobs done. The <span class="mono">t</span> at the top of the screen is the <span class="mono">t</span> on this slide.</p></div>
 </div>
 <p class="small mono" style="margin-top:24px">ssh linux-080 · cd ~/cs6650-raft-kv · scripts/khoury/demo.sh</p>
-<aside>Now the demo, the key part. The script runs five Raft nodes and eight workers on eight machines, submits nine hundred jobs, and then breaks things on a timer. Here's what we expect.
+<aside>Now the demo. The script runs five Raft nodes and eight workers on eight machines, submits nine hundred jobs, and breaks things on a timer.
 
-At five seconds, it kills workers one and two. Their leases should run out three seconds later, and their jobs go to other workers.
-
-At twelve, it pauses worker three. Same thing: its lease runs out, and someone else takes its job.
-
-At twenty, it kills the leader. We expect a new leader in under a second, and jobs keep finishing.
-
-At twenty-eight, worker three wakes up and sends a result for a job someone else already finished. We expect it to be rejected.
+At five seconds, it kills workers one and two: their leases should run out, and their jobs go to other workers. At twelve, it pauses worker three: same thing. At twenty, it kills the leader: we expect a new leader in under a second. At twenty-eight, worker three wakes up and sends a late result, which should be rejected.
 
 Let's see.</aside>
 </section>

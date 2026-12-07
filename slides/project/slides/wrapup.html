@@ -12,13 +12,13 @@
 <li>Measure first: one measurement led to batching, median latency 50 → 10 ms</li></ul></div>
 <div class="card c"><p class="tag">Course concepts</p><p>Replicated state machine · consensus (Raft) · majority quorums · leases · linearizability · at-least-once execution with exactly-once results · consistency over availability</p></div>
 </div>
-<aside>To wrap up. The goal was a job queue that keeps working when machines fail. I built it in two layers: Raft underneath, so five machines agree on one log, and the job queue on top of it, where every step of a job is a command in that log, and a worker only borrows a job through a short lease. Every goal was fulfilled on the Khoury cluster, including saving to disk. So the system can lose a worker, have a slow worker, or even lose the leader, and every job still gets exactly one result.
+<aside>To wrap up. The goal was a job queue that keeps working when machines fail, and every goal was fulfilled on the Khoury cluster, including saving to disk. The system can lose a worker, have a slow worker, or even lose the leader, and every job still gets exactly one result.
 
-What's not done: there's no log compaction, so the log grows forever, and the single leader limits throughput.
+What's not done: there's no log compaction, and the single leader limits throughput.
 
-What I learned: the hard bugs only show up when faults combine. My tests found three. For example, I cut the network so the old leader was alone, the others elected a new leader, and then I reconnected it. The old leader stepped down, but it forgot to reset its election timer, which had run out long ago. So nine milliseconds later, it started an election and knocked out the healthy new leader. Neither fault alone shows this bug, only the cut plus the reconnect.
+What I learned: the hard bugs only show up when faults combine. For example, I cut off the leader, the others elected a new one, and then I reconnected it. The old leader stepped down but didn't reset its election timer, which had run out long ago. So nine milliseconds later, it started an election and knocked out the new leader.
 
-And the key design idea was to put everything into the log, even time. Every machine replays the same log, so if each machine read its own clock to decide whether a lease ran out, two machines could disagree. Instead, the leader writes the time into the log line, so every machine computes the same answer.
+And the key design idea was to put everything into the log, even time. If each machine read its own clock to decide whether a lease ran out, they could disagree. So the leader writes the time into the log, and every machine computes the same answer.
 
 Thank you.</aside>
 </section>
