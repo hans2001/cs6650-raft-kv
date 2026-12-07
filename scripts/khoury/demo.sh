@@ -62,7 +62,7 @@ t0=$(now_ms); step=0; final=""; KILL_T=""; FAIL_MS=""; L=""
 while :; do
     t=$(( $(now_ms) - t0 )); ts=$(awk -v t="$t" 'BEGIN { printf "%.1f", t / 1000 }')
     if (( step == 0 && t >= 5000 )); then wsig -9 1; wsig -9 2; WST[1]=KILLED; WST[2]=KILLED; EVENTS+=(">>> t=${ts}s  kill -9 workers 1 and 2 (their leases expire after 3 s)"); step=1; fi
-    if (( step == 1 && t >= 12000 )); then wsig -STOP 3; WST[3]=PAUSED; EVENTS+=(">>> t=${ts}s  pause worker 3 (SIGSTOP)"); step=2; fi
+    if (( step == 1 && t >= 12000 )); then bash $KH on "$(whost 3)" "bash scripts/khoury/pause_holding.sh $WDIR $C 3" >/dev/null 2>&1; WST[3]=PAUSED; EVENTS+=(">>> t=${ts}s  pause worker 3 (SIGSTOP)"); step=2; fi
     if (( step == 2 && t >= 20000 )); then
         L=$(leader_id); bash $KH kill "$L" >/dev/null 2>&1
         EVENTS+=(">>> t=${ts}s  kill -9 the Raft leader (node$L)"); step=3; KILL_T=$t
