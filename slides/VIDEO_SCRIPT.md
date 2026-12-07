@@ -8,10 +8,10 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | 2 | Design: two layers | 207 | 1:36 | | |
 | 3 | Assumptions | 107 | 0:49 | | |
 | 4 | Demo slide, then TERMINAL | 213 | 1:40 (slide + max(60 s run, live talk)) | | |
-| 5 | Results 1: correctness under failures | 119 | 0:55 | | |
+| 5 | Results 1: correctness under failures | 162 | 1:15 | | |
 | 6 | Results 2: speed and its limits | 199 | 1:32 | | |
 | 7 | Wrap-up | 174 | 1:20 | | |
-| | **Total** | | **9:03** | | |
+| | **Total** | | **9:23** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -59,11 +59,11 @@ Let's see.
 
 [Press Enter. While it starts:] Top: the five Raft nodes. Middle: the job counters. Bottom: one row per worker, with the job it holds and its lease time left. The t up here is the t on the slide. [t = 5] Workers one and two are killed. They still hold their jobs, and the lease is counting down ... [about t = 8] now they hold nothing, and their jobs show up under other workers. [t = 12] Worker three is paused. Its lease counts down ... [about t = 15] and its job moves too. [t = 20] The leader is killed. Its row says DOWN ... and another node is LEADER, term up by one. Done keeps going up. [t = 28] Worker three wakes up, and dup goes to one: its late result was rejected. [At the end] And the last line: nine hundred of nine hundred jobs accepted exactly once. Everything we predicted.
 
-## 5. Results 1: correctness under failures  (~0:55)
+## 5. Results 1: correctness under failures  (~1:15)
 
 **Do:** Back in the deck. Left plot (top line, then bottom line), then right plot.
 
-**Say:** Here's the same demo as a plot, with the faults at the same times. Top: jobs finished per second. Bottom: how many jobs are held.
+**Say:** Here's the same demo as a plot, with the faults at the same times. This is experiment E6 to E8 from the report, with one change: in the report the faults were only about two seconds apart, so their effects overlap. For the video I spaced them out, so you can see each one. The results agree. Top: jobs finished per second. Bottom: how many jobs are held.
 
 The message: a fault only costs that worker's share of the capacity. Eight workers give about twenty-six jobs a second, six give twenty, five give sixteen. Right after the kill, the bottom line stays at eight for three seconds: the dead workers still hold their leases. Killing the leader causes a short dip, then it's back. And all nine hundred jobs got exactly one result.
 
