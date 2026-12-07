@@ -4,22 +4,22 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 
 | # | Slide | Words | Estimate | Rehearsal 1 | Rehearsal 2 |
 |---|---|---|---|---|---|
-| 1 | Intro: problem + goals | 240 | 1:51 | | |
+| 1 | Intro: problem + goals | 192 | 1:29 | | |
 | 2 | Design: two layers | 238 | 1:50 | | |
 | 3 | Assumptions | 115 | 0:53 | | |
 | 4 | Demo slide, then TERMINAL | 254 | 1:57 (slide + max(60 s run, live talk)) | | |
 | 5 | Results 1: correctness under failures | 157 | 1:12 | | |
 | 6 | Results 2: speed and its limits | 214 | 1:39 | | |
 | 7 | Wrap-up | 180 | 1:23 | | |
-| | **Total** | | **10:45** | | |
+| | **Total** | | **10:23** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
-## 1. Intro: problem + goals  (~1:51)
+## 1. Intro: problem + goals  (~1:29)
 
 **Do:** Open the deck on slide 1. Screen recording on.
 
-**Say:** Hi, I'm Hans. In my internship, I worked on agent evaluation. An AI agent is random, so to evaluate it, you have to run each test many times, and that's a lot of jobs. One machine is way too slow, so you want to spread the jobs over many machines, and let each machine take a job and work on it. So that's why I built this: a job queue that keeps working when machines fail. And the same idea applies to any system that hands out work like this.
+**Say:** Hi, I'm Hans. In my internship, I worked on agent evaluation, where every test has to run many times, so we spread the jobs over many machines. So in this project, I built a job queue that keeps working when machines fail.
 
 So picture it: you submit a job, a worker grabs the job, runs it, and sends back the result. Sounds simple, right? But machines always fail, and that gives us three problems. The first one is, a worker can crash in the middle of a job, so the job never finishes, right? Secondly, a worker can be slow, come back late, and send a second result for a job someone else already did. And third, the machine running the queue can die, and take every job with it.
 
