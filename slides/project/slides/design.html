@@ -1,5 +1,5 @@
 <section id="design" class="alt">
-<p class="eyebrow">DESIGN · TWO LAYERS</p>
+<p class="eyebrow">DESIGN · TWO LAYERS + SCOPE</p>
 <h2>Every step of a job is a line in the Raft log</h2>
 <div class="flow">
 <div class="box">Request</div><span>→</span>
@@ -25,9 +25,12 @@
 <li><b>Leader dies:</b> new leader has the same log → every job</li>
 </ul></div>
 </div>
+<div class="strip" style="margin-top:24px"><b>Scope:</b> crash faults, not Byzantine · lose up to 2 of 5 (a 3rd → writes stop, never wrong) · a partition: only the majority side moves · jobs are safe to re-run</div>
 <aside>So how do five machines keep one queue? With Raft. Basically, every machine keeps its own copy of the same log, which is just a list of commands, right? One machine is elected as the leader. Every request goes to the leader, the leader puts it in order, and copies it to the others. And once a majority has it, it's committed. And if the leader fails, the rest just elect a new one. So that's layer one, Raft.
 
 Now layer two. It's basically a job queue that sits on top. Let's follow an example. The client submits a job, and the command "submit job 1" goes into the log. Then a worker takes it, and "worker 3 takes job 1" goes in as well. Every second, the worker sends a heartbeat, so the log gets "worker 3 is still alive". And at the end, "worker 3 finished job 1". So every step of a job is just a line in the log, and every machine that replays it ends up with the same job table, right?
 
-So how does this fix the three problems? "Takes job 1" is actually a three-second lease, and every heartbeat renews it. If the worker crashes, the heartbeats stop, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And since the whole job table is in the log, a new leader already has every job, so nothing is lost.</aside>
+So how does this fix the three problems? "Takes job 1" is actually a three-second lease, and every heartbeat renews it. If the worker crashes, the heartbeats stop, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And since the whole job table is in the log, a new leader already has every job, so nothing is lost.
+
+So when does this work? We assume crash faults, not Byzantine: a machine can crash, but it never lies. We can lose two of the five machines. Lose a third, and writes stop, instead of going wrong. And since a job may run twice, jobs must be safe to re-run. And in the demo, I'll break the system within those limits.</aside>
 </section>

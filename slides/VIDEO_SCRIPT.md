@@ -5,13 +5,11 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | # | Slide | Words | Estimate | Rehearsal 1 | Rehearsal 2 |
 |---|---|---|---|---|---|
 | 1 | Intro: problem + goals | 188 | 1:27 | | |
-| 2 | Design: two layers | 256 | 1:58 | | |
-| 3 | Assumptions | 103 | 0:48 | | |
-| 4 | Demo slide, then TERMINAL | 117 | 1:51 (slide + max(60 s run, live talk)) | | |
-| 5 | Results 1: correctness under failures | 154 | 1:11 | | |
-| 6 | Results 2: speed and its limits | 144 | 1:06 | | |
-| 7 | Wrap-up | 178 | 1:22 | | |
-| | **Total** | | **9:43** | | |
+| 2 | Design + scope | 317 | 2:26 | | |
+| 3 | Demo slide, then TERMINAL | 117 | 1:51 (slide + max(60 s run, live talk)) | | |
+| 4 | Evaluation: three plots | 186 | 1:26 | | |
+| 5 | Wrap-up | 178 | 1:22 | | |
+| | **Total** | | **8:32** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -25,9 +23,9 @@ So let's picture it. You submit a job, a worker grabs the job, runs it, and send
 
 So here's what I built. At the bottom, Raft, which keeps the same log on five machines. On top of that, the job queue, where every job gets done and gets exactly one result, plus a small key-value store. And everything is saved to disk, so it survives a restart.
 
-## 2. Design: two layers  (~1:58)
+## 2. Design + scope  (~2:26)
 
-**Do:** Paragraph 1: top arrow row, then left card (Layer 1). Paragraph 2: the four log lines on the right. Paragraph 3: the three bold fixes under them.
+**Do:** Paragraph 1: top arrow row, then left card (Layer 1). Paragraph 2: the four log lines on the right. Paragraph 3: the three bold fixes under them. Paragraph 4: the Scope strip at the bottom.
 
 **Say:** So how do five machines keep one queue? With Raft. Basically, every machine keeps its own copy of the same log, which is just a list of commands, right? One machine is elected as the leader. Every request goes to the leader, the leader puts it in order, and copies it to the others. And once a majority has it, it's committed. And if the leader fails, the rest just elect a new one. So that's layer one, Raft.
 
@@ -35,15 +33,9 @@ Now layer two. It's basically a job queue that sits on top. Let's follow an exam
 
 So how does this fix the three problems? "Takes job 1" is actually a three-second lease, and every heartbeat renews it. If the worker crashes, the heartbeats stop, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And since the whole job table is in the log, a new leader already has every job, so nothing is lost.
 
-## 3. Assumptions  (~0:48)
+So when does this work? We assume crash faults, not Byzantine: a machine can crash, but it never lies. We can lose two of the five machines. Lose a third, and writes stop, instead of going wrong. And since a job may run twice, jobs must be safe to re-run. And in the demo, I'll break the system within those limits.
 
-**Do:** Point at the four cards in order; slow down on the last one (a job may run twice).
-
-**Say:** So when does this system actually work? Here's the scope. First, crash faults, not Byzantine faults. So a machine can crash, but it never lies. Second, Raft needs a majority, so we can lose two of the five machines. If we lose a third, writes stop, instead of going wrong. So we pick consistency over availability, and a network partition works the same way: only the majority side keeps going. And last, a slow worker's job gets redone, so a job may run twice, which means jobs must be safe to re-run.
-
-And in the demo, I'll break the system within those limits.
-
-## 4. Demo slide, then TERMINAL  (~1:51)
+## 3. Demo slide, then TERMINAL  (~1:51)
 
 **Do:** Walk the four steps on the slide (predict), then Alt+Tab to the terminal on linux-080. Type `hostname` + Enter, then press Enter on scripts/khoury/demo.sh (already typed). From then on just read the bold >> SAY line each time a new one appears: its numbers are the real ones from this run, and each line only appears once the effect has actually happened. When the last SAY prints, Alt+Tab back to the deck.
 
@@ -55,29 +47,19 @@ So let's see if that actually happens.
 
 [After hostname:] I'm on a Khoury lab machine. [Press Enter. Then read each bold SAY line on the terminal as it appears. Point at the JOB MOVES column when a job moves.]
 
-## 5. Results 1: correctness under failures  (~1:11)
+## 4. Evaluation: three plots  (~1:26)
 
-**Do:** Back in the deck. Left plot (top line, then bottom line), then right plot.
+**Do:** Back in the deck. Left plot (top line, then bottom line) → middle → right, one message each; end on the Also checked strip.
 
-**Say:** Here's the same demo, as a plot. The top line is jobs finished per second, and the bottom is jobs being held. And the message is: each fault only takes away that worker's share, from twenty-six jobs a second down to twenty, then sixteen. The leader kill is just a short dip. And all nine hundred jobs still got exactly one result.
+**Say:** Here's the same demo, as a plot. The top line is jobs finished per second, and the bottom is jobs being held. Each fault only takes away that worker's share, from twenty-six jobs a second down to twenty, then sixteen. The leader kill is just a short dip. And all nine hundred jobs still got exactly one result.
 
-The right plot is the key-value store, requests per second while we kill nodes. We kill the leader and one more, and it keeps going, because three of five is still a majority. We kill a third, and writes stop. We restart one node, and it's back. So it can stop, but it never goes wrong.
+In the middle, how long a failover takes. We killed the leader thirty times, and the median is 171 milliseconds, inside the blue band, which is the election timeout. So the failover time is just the timeout we chose.
+
+On the right, what happens as more clients send requests at once. Up to 64 clients, throughput grows and latency stays flat. After that, throughput stops at about ten thousand a second, and latency shoots up, because every request waits in line at the one leader. That's the main limit of this design.
 
 And besides this demo, we also tested partitions, killing the whole cluster, and 334 random faults. In every run, there was never more than one leader, the logs were identical, and no read returned old data.
 
-## 6. Results 2: speed and its limits  (~1:06)
-
-**Do:** Left → middle → right plot. One message per plot.
-
-**Say:** So how fast is it, and where does it stop? Three plots, one message each.
-
-On the left, how long a failover takes. We killed the leader thirty times, and the median is 171 milliseconds, inside the blue band, which is the election timeout. So the failover time is just the timeout we chose.
-
-In the middle, what happens as more clients send requests at once. Up to 64 clients, throughput grows and latency stays flat. After that, throughput stops at about ten thousand a second, and latency shoots up, because every request waits in line at the one leader. That's the main limit of this design.
-
-On the right, adding workers to the job queue. We get over 80 percent of perfect scaling. The gap is because each job needs two trips through Raft: one to take it, and one to finish it.
-
-## 7. Wrap-up  (~1:22)
+## 5. Wrap-up  (~1:22)
 
 **Do:** Achieved → not achieved → learned. Stop recording.
 

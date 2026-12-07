@@ -1,0 +1,17 @@
+<section id="evaluation">
+<p class="eyebrow">EVALUATION · 8 KHOURY MACHINES</p>
+<h2>Faults cost capacity, never correctness</h2>
+<div class="figs3">
+<div style="flex:1.35"><img src="/_blob/82098e68eb70a71169475e1a092cf009" alt="The demo run as a timeline. Top: jobs finished per second, about 26 with 8 workers, 20 after workers 1 and 2 are killed at 5 s, 16 while worker 3 is paused from 12 s, a short dip when the leader is killed at 20 s, back to about 19 after worker 3 resumes at 28 s. Bottom: jobs leased stays at 8 until about 9 s, then 6, then 5, then 6." style="height:270px"><p class="ins"><b>Correct under faults:</b> each fault costs only that worker's share, 26 → 20 → 16 jobs/s. <b>900/900 exactly once.</b></p></div>
+<div><img src="/_blob/c29fdaab80846bf1613e102fa57557d1" alt="CDF of leader failover time over 30 runs: min 109, median 171, p90 265, max 379 ms" style="height:270px"><p class="ins"><b>Failover:</b> median 171 ms, inside the election timeout (blue band). <b>Set by the timeout we chose.</b></p></div>
+<div style="flex:1.55"><img src="/_blob/d17a2e4f3734b36bdb824dde0fc9284b" alt="KV throughput and p99 latency vs client threads 1 to 512 for 3 and 5 nodes: linear to 64 threads at 10 ms, peak about 10,000 ops/s at 128 to 256, drop at 512 with p99 about 150 ms" style="height:270px"><p class="ins"><b>The limit:</b> flat latency up to 64 clients, then capped at ~10k ops/s: <b>everyone queues at the one leader.</b></p></div>
+</div>
+<div class="strip"><b>Also checked:</b> partitions · killing the whole cluster (0 lost writes) · 334 random faults · 112 unit checks. <b>Every run:</b> at most one leader per term, identical logs, no stale read.</div>
+<aside>Here's the same demo, as a plot. The top line is jobs finished per second, and the bottom is jobs being held. Each fault only takes away that worker's share, from twenty-six jobs a second down to twenty, then sixteen. The leader kill is just a short dip. And all nine hundred jobs still got exactly one result.
+
+In the middle, how long a failover takes. We killed the leader thirty times, and the median is 171 milliseconds, inside the blue band, which is the election timeout. So the failover time is just the timeout we chose.
+
+On the right, what happens as more clients send requests at once. Up to 64 clients, throughput grows and latency stays flat. After that, throughput stops at about ten thousand a second, and latency shoots up, because every request waits in line at the one leader. That's the main limit of this design.
+
+And besides this demo, we also tested partitions, killing the whole cluster, and 334 random faults. In every run, there was never more than one leader, the logs were identical, and no read returned old data.</aside>
+</section>

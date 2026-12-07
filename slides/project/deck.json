@@ -16,15 +16,13 @@
   "order": [
     "intro",
     "design",
-    "assumptions",
     "demo",
-    "results1",
-    "results2",
+    "evaluation",
     "wrapup"
   ],
   "sections": {
     "s1": {
-      "description": "Problem, goals, design and assumptions.",
+      "description": "Problem, goals, design and scope.",
       "start": "intro"
     },
     "s2": {
@@ -32,8 +30,8 @@
       "start": "demo"
     },
     "s3": {
-      "description": "Results with insights, then limits and lessons.",
-      "start": "results1"
+      "description": "Evaluation, then limits and lessons.",
+      "start": "evaluation"
     }
   },
   "faces": {
