@@ -5,13 +5,13 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | # | Slide | Words | Estimate | Rehearsal 1 | Rehearsal 2 |
 |---|---|---|---|---|---|
 | 1 | Intro: problem + goals | 188 | 1:27 | | |
-| 2 | Design: two layers | 274 | 2:06 | | |
+| 2 | Design: two layers | 213 | 1:38 | | |
 | 3 | Assumptions | 103 | 0:48 | | |
 | 4 | Demo slide, then TERMINAL | 269 | 2:04 (slide + max(60 s run, live talk)) | | |
 | 5 | Results 1: correctness under failures | 142 | 1:06 | | |
 | 6 | Results 2: speed and its limits | 144 | 1:06 | | |
 | 7 | Wrap-up | 141 | 1:05 | | |
-| | **Total** | | **9:42** | | |
+| | **Total** | | **9:14** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -25,17 +25,17 @@ So let's picture it. You submit a job, a worker grabs the job, runs it, and send
 
 So here's what I built. At the bottom, Raft, which keeps the same log on five machines. On top of that, the job queue, where every job gets done and gets exactly one result, plus a small key-value store. And everything is saved to disk, so it survives a restart.
 
-## 2. Design: two layers  (~2:06)
+## 2. Design: two layers  (~1:38)
 
 **Do:** Point at the top arrow row first, then left card (Layer 1), then right card (Layer 2).
 
-**Say:** So how do five machines keep one queue? With Raft. Every machine keeps a copy of the same log, which is just a list of commands. The leader puts requests in order and copies them to the others, and once a majority has one, it's committed. If the leader dies, the rest elect a new one. That's layer one.
+**Say:** So how do five machines keep one queue? With Raft. Every machine keeps a copy of the same log, which is just a list of commands. The leader puts requests in order and copies them to the others, and once a majority has one, it's committed. If the leader dies, the rest elect a new one.
 
-Now layer two, the job queue on top. And the key idea is: every step of a job is just a command in that log. Let's follow an example. The client submits a job, and "submit job 1" goes into the log. A worker takes it, and "worker 3 takes job 1" goes in as well. Every second, the worker sends a heartbeat, "worker 3 is still alive". And at the end, "worker 3 finished job 1". So if a machine restarts, it just reads the log again, and it knows exactly who holds which job.
+On top of that, the job queue. And the key idea is: every step of a job is just a command in that log. "Submit job 1." "Worker 3 takes job 1." Every second, "worker 3 is still alive." And "worker 3 finished job 1." So every machine knows who holds which job, even after a restart.
 
-So how does this fix the three problems? Worker 3 doesn't own job 1 forever. It just borrows it for three seconds. That's called a lease, and every heartbeat renews it. If the worker crashes, the heartbeats stop, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And since the job list is in the log, and every machine has the log, a new leader already knows every job.
+So how does this fix the three problems? Worker 3 doesn't own job 1. It borrows it for three seconds. That's a lease, and every heartbeat renews it. If the worker crashes, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And a new leader has the same log, so it already knows every job.
 
-And who decides when three seconds is up? Not each machine's own clock, because they could disagree. The leader writes the time into the log, so every machine agrees.
+One more thing: whose clock decides when three seconds is up? The leader's. It writes the time into the log, so every machine agrees.
 
 ## 3. Assumptions  (~0:48)
 
