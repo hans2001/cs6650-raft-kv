@@ -11,9 +11,9 @@
 <p class="tag">What I built, all working</p>
 <p>Raft (election + replication) → a key-value store that always reads the latest write → a job queue with leases and one result per job → everything saved to disk</p>
 </div>
-<aside>Hi, I'm Hans. In my internship, I worked on agent evaluation, where every test has to run many times, so we spread the jobs over many machines. So in this project, I built a job queue that keeps working when machines fail.
+<aside>Hi, I'm Hans. In my previous internship, I worked on agent evaluation, where every test has to be run many times. So we want to spread the jobs over many machines. And so in this project, I built a job queue that keeps working even when machines fail.
 
-So picture it: you submit a job, a worker grabs the job, runs it, and sends back the result. Sounds simple, right? But machines always fail, and that gives us three problems. The first one is, a worker can crash in the middle of a job, so the job never finishes, right? Secondly, a worker can be slow, come back late, and send a second result for a job someone else already did. And third, the machine running the queue can die, and take every job with it.
+So let's picture it. You submit a job, a worker grabs the job, runs it, and sends back the result, right? Sounds simple. But machines always fail, and that gives us three problems. Well, the first one is, a worker can crash in the middle of a job, so the job never finishes, right? Secondly, a worker can be slow, come back late, and send a second result for a job someone else already did. And third, the machine running the queue can die, and take every job with it.
 
-So here's what I built. At the bottom, Raft, which keeps the same log on five machines, even when some of them crash. On top of it, a key-value store where you always read the latest value, and the job queue, where every job gets done and gets exactly one result. And everything is saved to disk, so it survives a restart.</aside>
+So here's what I built. At the bottom, we have Raft, which keeps the same log on five machines, even when some of them crash. And on top of that, we have a key-value store, where you always read the latest value, and the job queue, where every job gets done and gets exactly one result. And everything is saved to disk, so it survives a restart.</aside>
 </section>

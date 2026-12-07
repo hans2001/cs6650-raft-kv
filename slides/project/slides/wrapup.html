@@ -14,11 +14,11 @@
 </div>
 <aside>So to wrap up. The goal was a job queue that keeps working when machines fail, and every goal was fulfilled on the Khoury cluster, including saving to disk. So the system can lose a worker, have a slow worker, or even lose the leader, and every job still gets exactly one result.
 
-What's not done: there's no log compaction, and the single leader limits throughput.
+What's not done: there's no log compaction, so the log grows forever, and the single leader limits throughput.
 
-And what I learned: the hard bugs only show up when faults combine. For example, I cut off the leader, the others elected a new one, and then I reconnected it. The old leader stepped down, but it didn't reset its election timer, which had run out a long time ago. So nine milliseconds later, it started an election and knocked out the new leader.
+What I learned: bugs hide where faults combine. For example, I cut off the leader, the others elected a new one, and then I reconnected it. The old leader stepped down, but it didn't reset its election timer, so right away it started an election and knocked out the new leader. The fix was just to reset the timer.
 
-And the key design idea was to put everything into the log, even time. If each machine read its own clock to decide whether a lease ran out, they could disagree. So the leader writes the time into the log, and every machine computes the same answer.
+And the key design idea was to put everything into the log, even time. The leader writes the time into the log, so every machine agrees on whether a lease ran out.
 
 Thank you.</aside>
 </section>

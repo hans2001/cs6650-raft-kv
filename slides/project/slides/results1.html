@@ -6,11 +6,9 @@
 <div><img src="/_blob/3b08908b75cb452c316834f08789c1d6" alt="KV operations per second over time, 5 nodes: kill leader and one follower, throughput barely changes; kill a third, throughput is zero for about 5 seconds; restart one node, it recovers" style="height:340px"><p class="ins"><b>KV store, 5 nodes:</b> kill 2 → still a majority, almost no change. Kill a 3rd → writes stop for ~5 s. Restart one → back. <b>5,467/5,467 ops, 0 stale reads.</b></p></div>
 </div>
 <div class="strip"><b>Also checked:</b> partitions · killing the whole cluster (0 lost writes) · 334 random faults · 112 unit checks. <b>Every run:</b> at most one leader per term, identical logs, no stale read.</div>
-<aside>So here's the same demo as a plot, with the faults at the same times. This is E6 to E8 from the report, but there the faults were only two seconds apart, so I spaced them out for the video. The results agree.
+<aside>So this is the same demo, as a plot. It's E6 to E8 from the report, but there the faults were only two seconds apart, so here I spaced them out.
 
-On the top, jobs finished per second. On the bottom, how many jobs are held.
+The left plot is basically the capacity over time. The top line is jobs finished per second, and the bottom line is how many jobs the workers are holding. And the message is: a fault only costs that worker's share. Eight workers give about twenty-six jobs a second, six give twenty, five give sixteen. The leader kill is just a short dip. And all nine hundred jobs got exactly one result.
 
-So the message is: a fault only costs that worker's share of the capacity. Eight workers give about twenty-six jobs a second, six give twenty, five give sixteen. And right after the kill, the bottom line stays at eight for three seconds, because the dead workers still hold their leases. Killing the leader causes a short dip, and then it's back. And all nine hundred jobs got exactly one result.
-
-On the right, the key-value store. Kill two of five nodes, and almost nothing happens. Kill a third, and writes stop until one comes back, because there's no majority.</aside>
+The right plot is the key-value store, requests per second while we kill nodes. We kill the leader and one more, and it keeps going, because three of five is still a majority. We kill a third, and writes stop. We restart one node, and it's back. So it can stop, but it never goes wrong.</aside>
 </section>
