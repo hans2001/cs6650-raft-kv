@@ -35,6 +35,8 @@ struct Job {
 ///   EXPIRE <now_ms>                   -> every LEASED job with lease_until <= now -> PENDING;
 ///                                        returns how many expired, e.g. "2"
 ///   STATS                             -> "pending=P leased=L done=D dup=X"
+///   WORKERS                           -> "w1=<job>,<lease_until>,<done> w2=-,0,<done> ..." (read-only,
+///                                        for the live demo; "-,0" = holds no job)
 /// Anything else -> "ERR".
 class StateMachine {
 public:

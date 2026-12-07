@@ -17,7 +17,7 @@ std::string StateMachine::Apply(const std::string &cmd) {
         return it == kv.end() ? "" : it->second;
     }
     if (op == "SUBMIT" || op == "LEASE" || op == "HEARTBEAT" || op == "COMPLETE" ||
-        op == "EXPIRE" || op == "STATS") {
+        op == "EXPIRE" || op == "STATS" || op == "WORKERS") {
         return ApplyJob(op, in);
     }
     return "ERR";
@@ -129,6 +129,27 @@ std::string StateMachine::ApplyJob(const std::string &op, std::istringstream &in
             }
         }
         return "pending=" + std::to_string(pending) + " leased=" + std::to_string(leased) + " done=" + std::to_string(done) + " dup=" + std::to_string(dup_completes);
+    }
+
+    if (op == "WORKERS") {
+        // Read-only view for the live demo: per worker, the job it holds (or -), that
+        // lease's lease_until (leader ms, 0 if none) and how many jobs it has finished.
+        std::map<std::string, std::pair<int, long long>> held;
+        std::map<std::string, int> done;
+        for (auto &kv : jobs) {
+            const Job &j = kv.second;
+            if (j.state == JOB_LEASED) held[j.worker] = {kv.first, j.lease_until};
+            else if (j.state == JOB_DONE) done[j.worker]++;
+        }
+        for (auto &h : held) done[h.first] += 0;
+        std::string out;
+        for (auto &d : done) {
+            auto it = held.find(d.first);
+            out += (out.empty() ? "" : " ") + d.first + "=" +
+                   (it == held.end() ? std::string("-,0") : std::to_string(it->second.first) + "," + std::to_string(it->second.second)) +
+                   "," + std::to_string(d.second);
+        }
+        return out.empty() ? "NONE" : out;
     }
 
     return "ERR";

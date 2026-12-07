@@ -7,13 +7,13 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | 1 | Intro: problem + goals | 158 | 1:13 | | |
 | 2 | Design: two layers | 216 | 1:40 | | |
 | 3 | Assumptions | 107 | 0:49 | | |
-| 4 | Demo slide, then TERMINAL | 324 | 2:30 (slide + max(60 s run, live talk)) | | |
+| 4 | Demo slide, then TERMINAL | 384 | 2:57 (slide + max(60 s run, live talk)) | | |
 | 5 | Results 1: correctness under failures | 153 | 1:11 | | |
 | 6 | Results 2: speed and its limits | 160 | 1:14 | | |
 | 7 | Wrap-up | 148 | 1:08 | | |
-| | **Total** | | **9:45** | | |
+| | **Total** | | **10:12** | | |
 
-Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and the window wide enough that the node table does not wrap.
+Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
 ## 1. Intro: problem + goals  (~1:13)
 
@@ -47,7 +47,7 @@ And last, since a slow worker's job can be redone, a job may run twice. So jobs 
 
 In the demo, I'll break the system within these limits.
 
-## 4. Demo slide, then TERMINAL  (~2:30)
+## 4. Demo slide, then TERMINAL  (~2:57)
 
 **Do:** Walk the four steps on the slide (predict), then Alt+Tab to the terminal on linux-080 and press Enter on scripts/khoury/demo.sh (already typed). Keep talking while it runs (~60 s incl. start-up). When RESULT prints, read the last block aloud, then Alt+Tab back to the deck.
 
@@ -63,7 +63,7 @@ At twenty-eight, worker three wakes up. It still thinks it owns its old job, so 
 
 Let's see if that's what really happens.
 
-[Press Enter. While it starts:] At the top are the five Raft nodes. Below are the job counters: pending, leased, done and dup. Leased is eight: every worker holds one job. [t = 5] Workers one and two are killed. Look at leased: it stays at eight, because the dead workers still hold their leases ... [about t = 8] and there, it drops to six. Their leases ran out, and the jobs went back in the queue. [t = 12] Worker three is paused. ... [about t = 15] Leased drops to five: its lease ran out too. [t = 20] Now the leader is killed. Its row says DOWN ... and another node is LEADER, with the term up by one. And done never stopped going up. [t = 28] Worker three wakes up, and dup goes from zero to one: its late result was rejected. [At the end] Workers one and two stopped at sixteen jobs. Worker three has one DUP. And the last line: nine hundred of nine hundred jobs accepted exactly once, zero duplicates. Everything we predicted.
+[Press Enter. While it starts:] At the top are the five Raft nodes. In the middle, the job counters. And at the bottom, one row per worker: is it running, which job it holds, how much time is left on its lease, and how many jobs it has finished. The t at the top is the same t as on the slide. Running workers stay near three seconds, because the heartbeat renews the lease every second. [t = 5] Workers one and two are killed. Look at their rows: they still hold their jobs, but the lease is counting down ... [about t = 8] and now they hold nothing. And look, their two jobs now show up under other workers. [t = 12] Worker three is paused. Same thing: its lease counts down ... [about t = 15] and its job moves to another worker. [t = 20] Now the leader is killed. Its row says DOWN ... and another node is LEADER, with the term up by one. The workers barely notice: done keeps going up. [t = 28] Worker three wakes up. It sends the result for its old job, and dup goes from zero to one: rejected, because someone else already finished it. [At the end] Workers one and two stopped when they were killed. Worker three has one DUP. And the last line: nine hundred of nine hundred jobs accepted exactly once, zero duplicates. Everything we predicted.
 
 ## 5. Results 1: correctness under failures  (~1:11)
 

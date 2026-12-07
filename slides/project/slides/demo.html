@@ -2,13 +2,13 @@
 <p class="eyebrow">DEMO · LIVE ON 8 KHOURY MACHINES → THEN SWITCH TO THE TERMINAL</p>
 <h2>900 jobs, 8 workers, 5 Raft nodes: predict, then check</h2>
 <div class="steps">
-<div class="step"><p class="n">t = 5 s</p><p><b>Kill workers 1, 2.</b> Expect: their leases run out 3 s later, the jobs go back to the queue. <span class="mono">leased 8 → 6</span></p></div>
-<div class="step"><p class="n">t = 12 s</p><p><b>Pause worker 3.</b> Expect: paused longer than its 3 s lease, so its job is taken too. <span class="mono">leased → 5</span></p></div>
-<div class="step"><p class="n">t = 20 s</p><p><b>Kill the leader.</b> Expect: a new leader in well under a second, term +1, <span class="mono">done</span> keeps rising</p></div>
+<div class="step"><p class="n">t = 5 s</p><p><b>Kill workers 1, 2.</b> Expect: their lease counts down to 0, then their jobs show up under other workers.</p></div>
+<div class="step"><p class="n">t = 12 s</p><p><b>Pause worker 3.</b> Expect: same, its lease runs out after 3 s and another worker takes its job.</p></div>
+<div class="step"><p class="n">t = 20 s</p><p><b>Kill the leader.</b> Expect: a new leader in well under a second, term +1, <span class="mono">done</span> keeps rising.</p></div>
 <div class="step"><p class="n">t = 28 s</p><p><b>Resume worker 3.</b> Expect: its late result is rejected. <span class="mono">dup 0 → 1</span></p></div>
 </div>
 <div class="cards" style="margin-top:32px">
-<div class="card c"><p class="tag">How to read the screen</p><p>Top: the 5 Raft nodes (role, term, commit index). Below: <span class="mono">jobs: pending · leased · done · dup</span>. Fault lines appear as they happen. At the end: per-worker OK / DUP / LOST and <span class="mono">RESULT: 900/900 accepted exactly once</span>.</p></div>
+<div class="card c"><p class="tag">How to read the screen (refreshes twice a second)</p><p>Top: the 5 Raft nodes (role, term). Middle: <span class="mono">pending · leased · done · dup</span>. Bottom: one row per worker: state, the job it holds, <b>lease time left</b>, jobs done. The <span class="mono">t</span> at the top of the screen is the <span class="mono">t</span> on this slide.</p></div>
 </div>
 <p class="small mono" style="margin-top:24px">ssh linux-080 · cd ~/cs6650-raft-kv · scripts/khoury/demo.sh</p>
 <aside>Now the demo, the most important part. The script starts five Raft nodes and eight workers on eight Khoury machines, submits nine hundred jobs, and then breaks things on a timer. Here's what it does, and what we expect to see.

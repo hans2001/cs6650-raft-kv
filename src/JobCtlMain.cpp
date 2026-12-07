@@ -1,5 +1,6 @@
 // ./jobctl <cluster.conf> submit <n_jobs> <work_ms>   -> SUBMIT jobs 1..n
 // ./jobctl <cluster.conf> stats                        -> pending/leased/done/dup (read through the log)
+// ./jobctl <cluster.conf> workers                      -> per worker: held job, lease_until, done count
 
 #include <cstdlib>
 #include <iostream>
@@ -11,7 +12,7 @@
 int main(int argc, char *argv[]) {
     std::vector<PeerInfo> nodes;
     if (argc < 3 || !LoadClusterConf(argv[1], nodes)) {
-        std::cerr << "Usage: " << argv[0] << " <cluster.conf> submit <n_jobs> <work_ms> | stats" << std::endl;
+        std::cerr << "Usage: " << argv[0] << " <cluster.conf> submit <n_jobs> <work_ms> | stats | workers" << std::endl;
         return 1;
     }
     RaftClient client(nodes);
@@ -24,11 +25,11 @@ int main(int argc, char *argv[]) {
         std::cout << "submitted=" << n - failed << " failed=" << failed << std::endl;
         return failed ? 3 : 0;
     }
-    if (cmd == "stats") {
-        if (!client.Do("STATS", reply)) { std::cout << "NO_REPLY" << std::endl; return 2; }
+    if (cmd == "stats" || cmd == "workers") {
+        if (!client.Do(cmd == "stats" ? "STATS" : "WORKERS", reply)) { std::cout << "NO_REPLY" << std::endl; return 2; }
         std::cout << reply << std::endl;
         return 0;
     }
-    std::cerr << "Usage: " << argv[0] << " <cluster.conf> submit <n_jobs> <work_ms> | stats" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " <cluster.conf> submit <n_jobs> <work_ms> | stats | workers" << std::endl;
     return 1;
 }
