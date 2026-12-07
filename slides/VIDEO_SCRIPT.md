@@ -8,10 +8,10 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | 2 | Design: two layers | 213 | 1:38 | | |
 | 3 | Assumptions | 103 | 0:48 | | |
 | 4 | Demo slide, then TERMINAL | 269 | 2:04 (slide + max(60 s run, live talk)) | | |
-| 5 | Results 1: correctness under failures | 142 | 1:06 | | |
+| 5 | Results 1: correctness under failures | 178 | 1:22 | | |
 | 6 | Results 2: speed and its limits | 144 | 1:06 | | |
 | 7 | Wrap-up | 141 | 1:05 | | |
-| | **Total** | | **9:14** | | |
+| | **Total** | | **9:30** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -57,13 +57,15 @@ So let's see if that actually happens.
 
 [Press Enter. While it starts:] So at the top here, you can see the five Raft nodes. In the middle, the job counters. And at the bottom, one row per worker, with the job it holds and its lease time left. And the t up here is the same t as on the slide. [t = 5] OK, workers one and two are now killed. They still hold their jobs, and you can see the lease counting down ... [about t = 8] and now they hold nothing, and their jobs show up under other workers. [t = 12] Worker three is paused. Its lease counts down ... [about t = 15] and its job moves too. [t = 20] Now the leader is killed. Its row says DOWN, and another node is now the leader, with the term up by one. And done keeps going up. [t = 28] Worker three wakes up, and dup goes to one. That means its late result was rejected. [At the end] And the last line: nine hundred out of nine hundred jobs, accepted exactly once. So that's everything we predicted.
 
-## 5. Results 1: correctness under failures  (~1:06)
+## 5. Results 1: correctness under failures  (~1:22)
 
 **Do:** Back in the deck. Left plot (top line, then bottom line), then right plot.
 
 **Say:** This is the demo you just saw, as a plot. It's E6 to E8 in the report, but there the faults were two seconds apart, so here I spaced them out. The top line is jobs finished per second, and the bottom is jobs being held. And the message is: each fault only takes away that worker's share, from twenty-six jobs a second down to twenty, then sixteen. The leader kill is just a short dip. And all nine hundred jobs still got exactly one result.
 
 The right plot is the key-value store, requests per second while we kill nodes. We kill the leader and one more, and it keeps going, because three of five is still a majority. We kill a third, and writes stop. We restart one node, and it's back. So it can stop, but it never goes wrong.
+
+And besides this demo, we also tested partitions, killing the whole cluster, and 334 random faults. In every run, there was never more than one leader, the logs were identical, and no read returned old data.
 
 ## 6. Results 2: speed and its limits  (~1:06)
 

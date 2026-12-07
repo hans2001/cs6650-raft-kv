@@ -8,5 +8,7 @@
 <div class="strip"><b>Also checked:</b> partitions · killing the whole cluster (0 lost writes) · 334 random faults · 112 unit checks. <b>Every run:</b> at most one leader per term, identical logs, no stale read.</div>
 <aside>This is the demo you just saw, as a plot. It's E6 to E8 in the report, but there the faults were two seconds apart, so here I spaced them out. The top line is jobs finished per second, and the bottom is jobs being held. And the message is: each fault only takes away that worker's share, from twenty-six jobs a second down to twenty, then sixteen. The leader kill is just a short dip. And all nine hundred jobs still got exactly one result.
 
-The right plot is the key-value store, requests per second while we kill nodes. We kill the leader and one more, and it keeps going, because three of five is still a majority. We kill a third, and writes stop. We restart one node, and it's back. So it can stop, but it never goes wrong.</aside>
+The right plot is the key-value store, requests per second while we kill nodes. We kill the leader and one more, and it keeps going, because three of five is still a majority. We kill a third, and writes stop. We restart one node, and it's back. So it can stop, but it never goes wrong.
+
+And besides this demo, we also tested partitions, killing the whole cluster, and 334 random faults. In every run, there was never more than one leader, the logs were identical, and no read returned old data.</aside>
 </section>
