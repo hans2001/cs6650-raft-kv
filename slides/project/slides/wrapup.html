@@ -16,5 +16,9 @@
 
 What's not done: there's no log compaction, so the log grows forever, and the single leader limits throughput.
 
-What I learned: the hard bugs only show up when faults combine. My tests found three, like an old leader that had been replaced but kept its old election timer. And the key design idea was to put everything into the log, even time, so every machine computes the same answer. Thank you.</aside>
+What I learned: the hard bugs only show up when faults combine. My tests found three. For example, I cut the network so the old leader was alone, the others elected a new leader, and then I reconnected it. The old leader stepped down, but it forgot to reset its election timer, which had run out long ago. So nine milliseconds later, it started an election and knocked out the healthy new leader. Neither fault alone shows this bug, only the cut plus the reconnect.
+
+And the key design idea was to put everything into the log, even time. Every machine replays the same log, so if each machine read its own clock to decide whether a lease ran out, two machines could disagree. Instead, the leader writes the time into the log line, so every machine computes the same answer.
+
+Thank you.</aside>
 </section>
