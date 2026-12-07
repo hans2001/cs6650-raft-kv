@@ -11,9 +11,9 @@
 <p class="tag">What I built, all working</p>
 <p>Raft (election + replication) → a key-value store that always reads the latest write → a job queue with leases and one result per job → everything saved to disk</p>
 </div>
-<aside>Hi, I'm Hans. In this project I built a job queue that keeps working when machines fail.
+<aside>Hi, I'm Hans. // So in this project, I built a job queue that **keeps working** when machines fail.
 
-Picture it: you submit jobs, workers grab a job, run it, and send back the result. Sounds simple. But machines fail, and that gives us three problems. A worker can crash in the middle of a job, so the job never finishes. A worker can be slow, come back late, and send a second result for a job someone else already did. And the machine running the queue can die, and take every job with it.
+So picture it: / you submit jobs, / workers grab a job, run it, / and send back the result. // Sounds simple, right? / But machines **fail**, / and that gives us three problems. // First, a worker can **crash** in the middle of a job, / so the job never finishes. // Second, a worker can be **slow**: / it comes back late, / and sends a second result for a job someone else already did. // And third, the machine running the queue can **die**, / and take every job with it.
 
-So here's what I built. At the bottom, Raft, which keeps the same log on five machines, even when some of them crash. On top of it, a key-value store where you always read the latest value, and the job queue, where every job gets done and gets exactly one result. Everything is saved to disk, so it survives a restart.</aside>
+So here's what I built. // At the bottom, **Raft**, / which keeps the same log on five machines, / even when some of them crash. // On top of it, / a key-value store where you always read the **latest** value, / and the job queue, / where every job gets done / and gets **exactly one** result. // And everything is saved to disk, / so it survives a restart.</aside>
 </section>
