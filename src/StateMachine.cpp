@@ -17,7 +17,7 @@ std::string StateMachine::Apply(const std::string &cmd) {
         return it == kv.end() ? "" : it->second;
     }
     if (op == "SUBMIT" || op == "LEASE" || op == "HEARTBEAT" || op == "COMPLETE" ||
-        op == "EXPIRE" || op == "STATS" || op == "WORKERS") {
+        op == "EXPIRE" || op == "STATS" || op == "WORKERS" || op == "JOB") {
         return ApplyJob(op, in);
     }
     return "ERR";
@@ -131,6 +131,16 @@ std::string StateMachine::ApplyJob(const std::string &op, std::istringstream &in
         return "pending=" + std::to_string(pending) + " leased=" + std::to_string(leased) + " done=" + std::to_string(done) + " dup=" + std::to_string(dup_completes);
     }
 
+    if (op == "JOB") {
+        // Read-only view for the live demo: "<state>,<worker>" of one job (PENDING/LEASED/DONE).
+        int id;
+        if (!(in >> id)) return "ERR";
+        auto it = jobs.find(id);
+        if (it == jobs.end()) return "NONE";
+        const Job &j = it->second;
+        const char *st = j.state == JOB_DONE ? "DONE" : j.state == JOB_LEASED ? "LEASED" : "PENDING";
+        return std::string(st) + "," + (j.worker.empty() ? "-" : j.worker);
+    }
     if (op == "WORKERS") {
         // Read-only view for the live demo: per worker, the job it holds (or -), that
         // lease's lease_until (leader ms, 0 if none) and how many jobs it has finished.
