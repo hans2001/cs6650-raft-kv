@@ -2,15 +2,25 @@
 <p class="eyebrow">WRAP-UP</p>
 <h2>A job queue that survives failures, with one result per job</h2>
 <div class="cards">
-<div class="card c"><p class="tag">Achieved</p><p>All goals on 8 Khoury machines: Raft, a KV store that always reads the latest write, the job queue with leases and exactly one result per job, saving to disk (a whole-cluster crash loses nothing).</p></div>
-<div class="card c"><p class="tag">Not achieved / limits</p><p>No log compaction: the log grows forever. One leader limits throughput (~10k ops/s). Power loss only tested with a model in the unit tests.</p></div>
+<div class="card c"><p class="tag">Achieved</p><ul class="b">
+<li>Raft, KV store and job queue on 8 Khoury machines</li>
+<li>Survives worker crash, slow worker, leader loss</li>
+<li><b>Every job: exactly one result</b></li>
+<li>Saved to disk: a full restart loses nothing</li></ul></div>
+<div class="card c"><p class="tag">Not achieved / limits</p><ul class="b">
+<li>No log compaction: the log grows forever</li>
+<li>One leader caps throughput at ~10k ops/s</li>
+<li>Power loss tested only in unit tests</li></ul></div>
 </div>
 <div class="cards" style="margin-top:28px">
 <div class="card c"><p class="tag">Learned</p><ul class="b">
-<li>Bugs hide in <i>combinations</i> of faults. Tests found 3, e.g. a replaced leader that kept its old election timer</li>
-<li>Put everything into the log, even time, so every machine computes the same answer</li>
-<li>Measure first: one measurement led to batching, median latency 50 → 10 ms</li></ul></div>
-<div class="card c"><p class="tag">Course concepts</p><p>Replicated state machine · consensus (Raft) · majority quorums · leases · linearizability · at-least-once execution with exactly-once results · consistency over availability</p></div>
+<li>Bugs hide where faults <b>combine</b></li>
+<li>e.g. a replaced leader kept its old election timer</li>
+<li><b>Put everything into the log, even time</b></li></ul></div>
+<div class="card c"><p class="tag">Course concepts</p><ul class="b">
+<li>Replicated state machine, Raft consensus</li>
+<li>Majority quorums, leases</li>
+<li>Consistency over availability</li></ul></div>
 </div>
 <aside>So to wrap up. Everything we set out to do works, on eight Khoury machines, and it survives a full restart. The system can lose a worker, have a slow worker, or even lose the leader, and every job still gets exactly one result.
 
