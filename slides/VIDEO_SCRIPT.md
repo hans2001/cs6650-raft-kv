@@ -9,9 +9,9 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | 3 | Assumptions | 107 | 0:49 | | |
 | 4 | Demo slide, then TERMINAL | 246 | 1:55 (slide + max(60 s run, live talk)) | | |
 | 5 | Results 1: correctness under failures | 161 | 1:14 | | |
-| 6 | Results 2: speed and its limits | 123 | 0:57 | | |
+| 6 | Results 2: speed and its limits | 292 | 2:15 | | |
 | 7 | Wrap-up | 258 | 1:59 | | |
-| | **Total** | | **9:47** | | |
+| | **Total** | | **11:05** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -75,15 +75,19 @@ The message: a fault only costs that worker's share of the capacity. Each worker
 
 On the right is the key-value store, and this is the boundary from the assumptions slide. Kill two of five nodes, and almost nothing happens. Kill a third, and writes stop for five seconds, because there's no majority. Restart one, and it's back, and no read ever returned old data.
 
-## 6. Results 2: speed and its limits  (~0:57)
+## 6. Results 2: speed and its limits  (~2:15)
 
 **Do:** Left → middle → right plot, then point at the fsync row.
 
-**Say:** Now, how fast is it, and where does it stop? On the left, failover. Over thirty leader kills, a new leader takes 171 milliseconds in the median, which is about one election timeout.
+**Say:** Now, how fast is it, and where does it stop?
 
-In the middle, the key-value store. Throughput grows in a straight line up to sixty-four threads, because the leader sends everything that arrives in the same ten milliseconds as one batch. But it tops out around ten thousand operations a second, because every request goes through the one leader. That's the main limit of this design.
+The left plot is failover. I killed the leader thirty times and measured how long until a new leader appeared. The x-axis is that time, and the y-axis is the fraction of runs that were done by then. The blue band is the election timeout, 150 to 300 milliseconds: how long a follower waits without hearing from the leader before it runs for leader. Most runs end inside that band, with a median of 171 milliseconds. So the failover time is set by the timeout we chose. The few slower runs are split votes, where two nodes ran at the same time and had to try again.
 
-On the right, the job queue scales almost linearly: sixteen workers do about fifteen times the work of one. And saving everything to disk costs only three to fifteen percent, again thanks to batching.
+The middle is the key-value store under load: more and more clients send requests at the same time. The left half is throughput, the right half is the latency of the slowest one percent. Up to 64 clients, latency stays flat at about ten milliseconds and throughput grows in a straight line, because the leader sends everything from the same ten milliseconds as one batch. After that, throughput stops at about ten thousand a second, and latency shoots up: requests are just waiting in line at the one leader. That's the main limit of this design. Three and five nodes look the same, because the leader only waits for a majority.
+
+On the right, the job queue. The dashed line is perfect scaling. We get over 80 percent of it, and the gap is the two trips through Raft that each job needs, one to take it and one to finish it.
+
+And the table: saving to disk costs about three percent, and fifteen at the peak, because one disk write covers a whole batch.
 
 ## 7. Wrap-up  (~1:59)
 

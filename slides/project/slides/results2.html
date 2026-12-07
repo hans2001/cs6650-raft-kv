@@ -2,17 +2,21 @@
 <p class="eyebrow">RESULTS 2 · SPEED AND ITS LIMITS (KHOURY)</p>
 <h2>Fast failover and linear scaling, until the one leader is the bottleneck</h2>
 <div class="figs3">
-<div><img src="/_blob/c29fdaab80846bf1613e102fa57557d1" alt="CDF of leader failover time over 30 runs: min 109, median 171, p90 265, max 379 ms" style="height:300px"><p class="ins"><b>Failover, 30 leader kills:</b> median 171 ms ≈ one election timeout. Slowest 379 ms (split votes).</p></div>
-<div style="flex:1.55"><img src="/_blob/d17a2e4f3734b36bdb824dde0fc9284b" alt="KV throughput and p99 latency vs client threads 1 to 512 for 3 and 5 nodes: linear to 64 threads at 10 ms, peak about 10,000 ops/s at 128 to 256, drop at 512 with p99 about 150 ms" style="height:300px"><p class="ins"><b>KV store:</b> linear up to 64 threads, because everything in the same 10 ms goes out as one batch. Tops out at ~10k ops/s: <b>every request goes through one leader.</b></p></div>
-<div><img src="/_blob/bb6dbab22b904bfbef038b8b67dd3273" alt="Job throughput vs workers 1 to 16 with 100 ms jobs: 8.7 to 133 jobs per second, 83 to 88 percent of ideal" style="height:300px"><p class="ins"><b>Job queue:</b> 1 → 16 workers gives 8.7 → 133 jobs/s, ~15×.</p></div>
+<div><img src="/_blob/c29fdaab80846bf1613e102fa57557d1" alt="CDF of leader failover time over 30 runs: min 109, median 171, p90 265, max 379 ms" style="height:300px"><p class="ins"><b>Failover, 30 leader kills:</b> x = time to a new leader, y = fraction of runs. Blue band = election timeout (150–300 ms). Median 171 ms: failover time is set by the timeout. Slowest 379 ms = split vote.</p></div>
+<div style="flex:1.55"><img src="/_blob/d17a2e4f3734b36bdb824dde0fc9284b" alt="KV throughput and p99 latency vs client threads 1 to 512 for 3 and 5 nodes: linear to 64 threads at 10 ms, peak about 10,000 ops/s at 128 to 256, drop at 512 with p99 about 150 ms" style="height:300px"><p class="ins"><b>KV store under load</b> (left: throughput, right: slowest-1% latency). Up to 64 clients: flat ~10 ms, linear growth (one batch per 10 ms). Then ~10k ops/s max and latency shoots up: <b>everyone queues at the one leader.</b></p></div>
+<div><img src="/_blob/bb6dbab22b904bfbef038b8b67dd3273" alt="Job throughput vs workers 1 to 16 with 100 ms jobs: 8.7 to 133 jobs per second, 83 to 88 percent of ideal" style="height:300px"><p class="ins"><b>Job queue:</b> dashed = perfect scaling. 16 workers: 133 jobs/s, 83% of perfect. Gap = 2 Raft trips per job (take + finish).</p></div>
 </div>
 <table class="t sm2">
 <tr><th>Saving to disk (fsync) costs</th><th>1 thread</th><th>16</th><th>64</th><th>128</th><th>256</th></tr>
 <tr><td>throughput cost</td><td>3%</td><td>3%</td><td>3%</td><td>15%</td><td>14%</td></tr>
 </table>
-<aside>Now, how fast is it, and where does it stop? On the left, failover. Over thirty leader kills, a new leader takes 171 milliseconds in the median, which is about one election timeout.
+<aside>Now, how fast is it, and where does it stop?
 
-In the middle, the key-value store. Throughput grows in a straight line up to sixty-four threads, because the leader sends everything that arrives in the same ten milliseconds as one batch. But it tops out around ten thousand operations a second, because every request goes through the one leader. That's the main limit of this design.
+The left plot is failover. I killed the leader thirty times and measured how long until a new leader appeared. The x-axis is that time, and the y-axis is the fraction of runs that were done by then. The blue band is the election timeout, 150 to 300 milliseconds: how long a follower waits without hearing from the leader before it runs for leader. Most runs end inside that band, with a median of 171 milliseconds. So the failover time is set by the timeout we chose. The few slower runs are split votes, where two nodes ran at the same time and had to try again.
 
-On the right, the job queue scales almost linearly: sixteen workers do about fifteen times the work of one. And saving everything to disk costs only three to fifteen percent, again thanks to batching.</aside>
+The middle is the key-value store under load: more and more clients send requests at the same time. The left half is throughput, the right half is the latency of the slowest one percent. Up to 64 clients, latency stays flat at about ten milliseconds and throughput grows in a straight line, because the leader sends everything from the same ten milliseconds as one batch. After that, throughput stops at about ten thousand a second, and latency shoots up: requests are just waiting in line at the one leader. That's the main limit of this design. Three and five nodes look the same, because the leader only waits for a majority.
+
+On the right, the job queue. The dashed line is perfect scaling. We get over 80 percent of it, and the gap is the two trips through Raft that each job needs, one to take it and one to finish it.
+
+And the table: saving to disk costs about three percent, and fifteen at the peak, because one disk write covers a whole batch.</aside>
 </section>
