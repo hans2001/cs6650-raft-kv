@@ -2,12 +2,13 @@
 # Live demo for the presentation video (run ON a Khoury machine, e.g. linux-080, after kh.sh sync).
 # One screen that refreshes twice a second: the 5 Raft nodes (role, term, commit) and the job
 # counters. Faults are injected on a timer and announced on screen:
-#   t=5 s  kill -9 workers 1 and 2      t=8 s  pause worker 3 (SIGSTOP, longer than its 3 s lease)
-#   t=11 s kill -9 the Raft leader      t=15 s resume worker 3 (its late COMPLETE gets DUP)
+#   t=5 s  kill -9 workers 1 and 2      t=12 s pause worker 3 (SIGSTOP, longer than its 3 s lease)
+#   t=20 s kill -9 the Raft leader      t=28 s resume worker 3 (its late COMPLETE gets DUP)
+# Faults are 7-8 s apart so each effect (lease expiry after 3 s) is visible before the next one.
 # Ends when every job is DONE, then prints the exactly-once check and stops everything.
-#   scripts/khoury/demo.sh [jobs=600] [work_ms=300]
+#   scripts/khoury/demo.sh [jobs=900] [work_ms=300]
 cd "$(dirname "$0")/../.."; source scripts/khoury/hosts.sh
-KH=scripts/khoury/kh.sh; C=cluster_khoury5.conf; NJ=${1:-600}; WMS=${2:-300}; WDIR=/tmp/raftq_w
+KH=scripts/khoury/kh.sh; C=cluster_khoury5.conf; NJ=${1:-900}; WMS=${2:-300}; WDIR=/tmp/raftq_w
 WH=("${CLIENT_HOSTS[@]}")
 whost() { echo "${WH[$(( ($1 - 1) % 3 ))]}"; }
 wsig() { bash $KH on "$(whost $2)" "kill $1 \$(cat $WDIR/worker_$2.pid)" >/dev/null 2>&1; }
@@ -51,12 +52,12 @@ t0=$(now_ms); step=0; final=""; KILL_T=""; FAIL_MS=""; L=""
 while :; do
     t=$(( $(now_ms) - t0 )); ts=$(awk -v t="$t" 'BEGIN { printf "%.1f", t / 1000 }')
     if (( step == 0 && t >= 5000 )); then wsig -9 1; wsig -9 2; EVENTS+=(">>> t=${ts}s  kill -9 workers 1 and 2 (their leases expire after 3 s)"); step=1; fi
-    if (( step == 1 && t >= 8000 )); then wsig -STOP 3; EVENTS+=(">>> t=${ts}s  pause worker 3 (SIGSTOP)"); step=2; fi
-    if (( step == 2 && t >= 11000 )); then
+    if (( step == 1 && t >= 12000 )); then wsig -STOP 3; EVENTS+=(">>> t=${ts}s  pause worker 3 (SIGSTOP)"); step=2; fi
+    if (( step == 2 && t >= 20000 )); then
         L=$(leader_id); bash $KH kill "$L" >/dev/null 2>&1
         EVENTS+=(">>> t=${ts}s  kill -9 the Raft leader (node$L)"); step=3; KILL_T=$t
     fi
-    if (( step == 3 && t >= 15000 )); then wsig -CONT 3; EVENTS+=(">>> t=${ts}s  resume worker 3 (it reports a job someone else finished)"); step=4; fi
+    if (( step == 3 && t >= 28000 )); then wsig -CONT 3; EVENTS+=(">>> t=${ts}s  resume worker 3 (it reports a job someone else finished)"); step=4; fi
     stats=$(timeout 3 ./src/jobctl $C stats 2>/dev/null)
     screen "$(awk -v t="$t" 'BEGIN { print t / 1000 }')" "$stats"
     if [[ -n $KILL_T && -z $FAIL_MS && -n $CUR_LEADER && $CUR_LEADER != "$L" ]]; then
@@ -76,7 +77,7 @@ r = [json.loads(l) for l in sys.stdin if l.strip()]
 ok = collections.Counter(x['job'] for x in r if x['status'] == 'OK')
 st = collections.Counter(x['status'] for x in r)
 once = sum(ok[j] == 1 for j in range(1, nj + 1))
-note = {'w1': 'killed at t=5 s', 'w2': 'killed at t=5 s', 'w3': 'paused t=8..15 s'}
+note = {'w1': 'killed at t=5 s', 'w2': 'killed at t=5 s', 'w3': 'paused t=12..28 s'}
 per = collections.defaultdict(collections.Counter)
 for x in r: per[x['worker']][x['status']] += 1
 print('\n  PER WORKER    OK   DUP  LOST')

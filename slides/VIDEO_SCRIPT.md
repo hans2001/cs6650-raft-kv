@@ -4,42 +4,66 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 
 | # | Slide | Words | Estimate | Rehearsal 1 | Rehearsal 2 |
 |---|---|---|---|---|---|
-| 1 | Intro: problem + goals | 152 | 1:10 | | |
-| 2 | Design: two layers | 188 | 1:27 | | |
-| 3 | Assumptions | 91 | 0:42 | | |
-| 4 | Demo slide, then TERMINAL | 210 | 2:12 (incl. ~35 s demo run) | | |
+| 1 | Intro: problem + goals | 158 | 1:13 | | |
+| 2 | Design: two layers | 216 | 1:40 | | |
+| 3 | Assumptions | 107 | 0:49 | | |
+| 4 | Demo slide, then TERMINAL | 324 | 2:30 (slide + max(60 s run, live talk)) | | |
 | 5 | Results 1: correctness under failures | 153 | 1:11 | | |
 | 6 | Results 2: speed and its limits | 160 | 1:14 | | |
 | 7 | Wrap-up | 148 | 1:08 | | |
-| | **Total** | | **9:04** | | |
+| | **Total** | | **9:45** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and the window wide enough that the node table does not wrap.
 
-## 1. Intro: problem + goals  (~1:10)
+## 1. Intro: problem + goals  (~1:13)
 
 **Do:** Open the deck on slide 1. Screen recording on.
 
-**Say:** Hi, I'm Chak Sing Ho, and this is RaftQueue. Evaluation platforms, for example ones that run thousands of LLM-agent tests, hand many jobs to many workers, and any machine can die. That causes three problems. A worker crashes mid-job, so the job never finishes: every worker holds a three-second lease that it renews every second, and an expired lease puts the job back in the queue. A slow worker comes back late, so one job could get two results: only the current lease holder may complete a job, and a late result is answered DUP. And the scheduler itself can die: so the job table is a Raft state machine on three or five nodes. My goals were the Raft basics, election, replication and a linearizable key-value store, tolerating f of 2f+1 failures, the job layer with leases and exactly-once results, and persistence as a stretch goal. All of them are met.
+**Say:** Hi, I'm Hans. In this project I built a job queue that keeps working when machines fail.
 
-## 2. Design: two layers  (~1:27)
+Picture it: you submit jobs, workers grab a job, run it, and send back the result. Sounds simple. But machines fail, and that gives us three problems. A worker can crash in the middle of a job, so the job never finishes. A worker can be slow, come back late, and send a second result for a job someone else already did. And the machine running the queue can die, and take every job with it.
+
+So here's what I built. At the bottom, Raft, which keeps the same log on five machines, even when some of them crash. On top of it, a key-value store where you always read the latest value, and the job queue, where every job gets done and gets exactly one result. Everything is saved to disk, so it survives a restart. And it all works.
+
+## 2. Design: two layers  (~1:40)
 
 **Do:** Point at the top arrow row first, then left card (Layer 1), then right card (Layer 2).
 
-**Say:** The design has two layers. Every request, from a worker, a client or the job tool, can go to any node and is redirected to the leader. The leader appends it to its log, it commits once a majority stores it, and then every node applies it in the same order. Layer one is Raft. Elections use a random timeout, replication truncates a follower's log only on a real conflict, an entry commits only when a majority has it and it is from the current term, and a client gets OK only if its entry is still there after it is applied; otherwise RETRY. Reads also go through the log, so they are linearizable. For persistence, nothing is acknowledged before it is on disk, and one fsync covers a whole ten-millisecond batch. Layer two is the job table. Each job is pending, leased or done. The key rule is determinism: apply never reads a clock, the leader writes its time into the command, so all five nodes compute the same table. And a result is accepted only from the current lease holder, so a late result is DUP.
+**Say:** So how do five machines keep one queue? With Raft. Each machine keeps its own copy of the same log, a list of commands. One machine is elected leader. Every request goes to the leader, which puts it in order and copies it to the others. Once a majority has it, it's committed. If the leader dies, the rest elect a new one. That's layer one.
 
-## 3. Assumptions  (~0:42)
+Layer two is the job queue on top. Let's follow one job. A client submits it, and "submit job 1" goes into the log. A worker takes it: "worker 3 takes job 1" goes in. Every second, a heartbeat, "worker 3 is still alive", goes in. And at the end, "worker 3 finished job 1". So every step of every job is a line in the log, and every machine that replays it, even one that just restarted, gets the same job table.
 
-**Do:** Read the six card titles in order; stress the Jobs card.
+Now the fixes. "Takes job 1" is a three-second lease, and each heartbeat renews it. A crashed worker stops sending heartbeats, so the lease runs out and the job goes back in the queue. A slow worker that comes back late no longer holds the job, so its result is rejected. And since the job table is in the log, a new leader already has every job.
 
-**Say:** The design rests on a few assumptions. Nodes fail by crashing, never by lying. At most two of five can be down at once; with three down, writes stop instead of going wrong. The network can lose messages or partition. No safety rule uses a clock; clock skew only makes a job re-run a bit sooner or later. The most important one: a job may run twice, but only one result is ever accepted, so jobs must be safe to re-run, which is true for evaluation jobs. And workers are trusted.
+## 3. Assumptions  (~0:49)
 
-## 4. Demo slide, then TERMINAL  (~2:12)
+**Do:** Point at the four cards in order; slow down on the last one (a job may run twice).
 
-**Do:** Say the slide text, then Alt+Tab to the terminal on linux-080 and press Enter on scripts/khoury/demo.sh (already typed). Keep talking while it runs (~30 s). When RESULT prints, read the last block aloud, then Alt+Tab back to the deck.
+**Say:** So when does this system work? First, we assume crash faults, not Byzantine ones: a machine can crash, but it never lies.
 
-**Say:** Now the demo. I switch to the terminal on linux-080 and run the demo script: six hundred jobs, eight workers on three machines, five Raft nodes on five more machines. The script injects four faults on a timer. At five seconds it kills two workers. At eight it pauses a third one, longer than its lease. At eleven it kills the Raft leader. At fifteen the paused worker wakes up. While it runs, watch the leader row move to another node and the done counter keep going. At the end it prints, for each worker, how many results were accepted, answered DUP or LOST, and the final check: all six hundred jobs accepted exactly once, and the late result answered DUP.
+Second, Raft needs a majority to commit, so we can lose two of the five machines. Lose a third, and writes stop instead of going wrong. We pick consistency over availability. A network partition works the same way: only the majority side keeps going.
 
-[While the demo runs] The top rows are the five Raft nodes: role, term and commit index. Below are the job counters. ... There, workers one and two are killed. ... Worker three is paused. ... Now the leader is killed: its row says DOWN, and a moment later another node says LEADER. ... [When it ends] Per worker: workers one and two stopped at sixteen jobs when they were killed. Worker three has one DUP: that is the late result after it woke up. And the final line: six hundred of six hundred jobs accepted exactly once, zero duplicates.
+And last, since a slow worker's job can be redone, a job may run twice. So jobs must be safe to re-run: doing the same job twice should do no harm.
+
+In the demo, I'll break the system within these limits.
+
+## 4. Demo slide, then TERMINAL  (~2:30)
+
+**Do:** Walk the four steps on the slide (predict), then Alt+Tab to the terminal on linux-080 and press Enter on scripts/khoury/demo.sh (already typed). Keep talking while it runs (~60 s incl. start-up). When RESULT prints, read the last block aloud, then Alt+Tab back to the deck.
+
+**Say:** Now the demo, the most important part. The script starts five Raft nodes and eight workers on eight Khoury machines, submits nine hundred jobs, and then breaks things on a timer. Here's what it does, and what we expect to see.
+
+At five seconds, it kills workers one and two. Each of them still holds a job, so three seconds later those leases should run out, and the jobs should go back in the queue for the others.
+
+At twelve seconds, it pauses worker three, for longer than its three-second lease. So its lease should run out too, and someone else should take its job.
+
+At twenty seconds, it kills the Raft leader. We expect a new leader in well under a second, and jobs to keep finishing.
+
+At twenty-eight, worker three wakes up. It still thinks it owns its old job, so it sends the result. But that job was already done by someone else, so we expect it to be rejected as a duplicate.
+
+Let's see if that's what really happens.
+
+[Press Enter. While it starts:] At the top are the five Raft nodes. Below are the job counters: pending, leased, done and dup. Leased is eight: every worker holds one job. [t = 5] Workers one and two are killed. Look at leased: it stays at eight, because the dead workers still hold their leases ... [about t = 8] and there, it drops to six. Their leases ran out, and the jobs went back in the queue. [t = 12] Worker three is paused. ... [about t = 15] Leased drops to five: its lease ran out too. [t = 20] Now the leader is killed. Its row says DOWN ... and another node is LEADER, with the term up by one. And done never stopped going up. [t = 28] Worker three wakes up, and dup goes from zero to one: its late result was rejected. [At the end] Workers one and two stopped at sixteen jobs. Worker three has one DUP. And the last line: nine hundred of nine hundred jobs accepted exactly once, zero duplicates. Everything we predicted.
 
 ## 5. Results 1: correctness under failures  (~1:11)
 

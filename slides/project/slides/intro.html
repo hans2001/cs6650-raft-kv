@@ -1,15 +1,19 @@
 <section id="intro" data-transition="fade">
-<p class="eyebrow">CS6650 FINAL PROJECT · CHAK SING HO · SOLO · C++17 · KHOURY LINUX CLUSTER</p>
+<p class="eyebrow">CS6650 FINAL PROJECT · HANS (CHAK SING HO) · SOLO · C++17 · KHOURY LINUX CLUSTER</p>
 <h1 style="font-size:96px; margin:16px 0 8px">RaftQueue</h1>
 <p class="lead" style="font-size:36px; margin:0 0 36px">A fault-tolerant job scheduler for evaluation workloads, built on Raft</p>
 <div class="cards">
-<div class="card c"><p class="tag">Problem 1 · a worker crashes mid-job</p><p>The job is never finished. <b>Fix:</b> a 3 s lease, renewed every 1 s; when it expires the job goes back to the queue.</p></div>
-<div class="card c"><p class="tag">Problem 2 · a slow worker comes back late</p><p>Two results for one job. <b>Fix:</b> only the current lease holder may complete; a late result gets DUP.</p></div>
-<div class="card c"><p class="tag">Problem 3 · the scheduler machine dies</p><p>All progress is lost. <b>Fix:</b> the job table is a Raft state machine on 3 or 5 nodes.</p></div>
+<div class="card c"><p class="tag">Problem 1 · a worker crashes mid-job</p><p>The job is never finished.</p></div>
+<div class="card c"><p class="tag">Problem 2 · a slow worker comes back late</p><p>One job gets two results.</p></div>
+<div class="card c"><p class="tag">Problem 3 · the queue machine dies</p><p>Every job is lost.</p></div>
 </div>
 <div class="goals">
-<p class="tag">Goals, all met</p>
-<p><b>G1</b> leader election · <b>G2</b> log replication + repair · <b>G3</b> linearizable KV with redirect · <b>G4</b> tolerate f of 2f+1 failures · <b>G5</b> job API in the Raft log · <b>G6</b> lease expiry + reassignment · <b>G7</b> exactly-once results · <b>S1</b> persistence (stretch)</p>
+<p class="tag">What I built, all working</p>
+<p>Raft (election + replication) → a key-value store that always reads the latest write → a job queue with leases and one result per job → everything saved to disk</p>
 </div>
-<aside>Hi, I'm Chak Sing Ho, and this is RaftQueue. Evaluation platforms, for example ones that run thousands of LLM-agent tests, hand many jobs to many workers, and any machine can die. That causes three problems. A worker crashes mid-job, so the job never finishes: every worker holds a three-second lease that it renews every second, and an expired lease puts the job back in the queue. A slow worker comes back late, so one job could get two results: only the current lease holder may complete a job, and a late result is answered DUP. And the scheduler itself can die: so the job table is a Raft state machine on three or five nodes. My goals were the Raft basics, election, replication and a linearizable key-value store, tolerating f of 2f+1 failures, the job layer with leases and exactly-once results, and persistence as a stretch goal. All of them are met.</aside>
+<aside>Hi, I'm Hans. In this project I built a job queue that keeps working when machines fail.
+
+Picture it: you submit jobs, workers grab a job, run it, and send back the result. Sounds simple. But machines fail, and that gives us three problems. A worker can crash in the middle of a job, so the job never finishes. A worker can be slow, come back late, and send a second result for a job someone else already did. And the machine running the queue can die, and take every job with it.
+
+So here's what I built. At the bottom, Raft, which keeps the same log on five machines, even when some of them crash. On top of it, a key-value store where you always read the latest value, and the job queue, where every job gets done and gets exactly one result. Everything is saved to disk, so it survives a restart. And it all works.</aside>
 </section>

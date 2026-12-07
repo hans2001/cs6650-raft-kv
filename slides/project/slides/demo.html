@@ -1,16 +1,25 @@
 <section id="demo" class="alt">
-<p class="eyebrow">DEMO · LIVE ON 8 KHOURY MACHINES → SWITCH TO THE TERMINAL</p>
-<h2>600 jobs, 8 workers, 5 Raft nodes, then break things</h2>
+<p class="eyebrow">DEMO · LIVE ON 8 KHOURY MACHINES → THEN SWITCH TO THE TERMINAL</p>
+<h2>900 jobs, 8 workers, 5 Raft nodes: predict, then check</h2>
 <div class="steps">
-<div class="step"><p class="n">t = 5 s</p><p>kill -9 workers 1 and 2 → their leases expire, others redo the jobs</p></div>
-<div class="step"><p class="n">t = 8 s</p><p>pause worker 3 (SIGSTOP) longer than its 3 s lease</p></div>
-<div class="step"><p class="n">t = 11 s</p><p>kill -9 the Raft leader → a new leader is elected</p></div>
-<div class="step"><p class="n">t = 15 s</p><p>resume worker 3 → it reports a job someone else finished</p></div>
+<div class="step"><p class="n">t = 5 s</p><p><b>Kill workers 1, 2.</b> Expect: their leases run out 3 s later, the jobs go back to the queue. <span class="mono">leased 8 → 6</span></p></div>
+<div class="step"><p class="n">t = 12 s</p><p><b>Pause worker 3.</b> Expect: paused longer than its 3 s lease, so its job is taken too. <span class="mono">leased → 5</span></p></div>
+<div class="step"><p class="n">t = 20 s</p><p><b>Kill the leader.</b> Expect: a new leader in well under a second, term +1, <span class="mono">done</span> keeps rising</p></div>
+<div class="step"><p class="n">t = 28 s</p><p><b>Resume worker 3.</b> Expect: its late result is rejected. <span class="mono">dup 0 → 1</span></p></div>
 </div>
 <div class="cards" style="margin-top:32px">
-<div class="card c"><p class="tag">Watch on screen</p><p>The LEADER row moves to another node · the <span class="mono">done</span> counter keeps rising · the failover time is printed</p></div>
-<div class="card c"><p class="tag">Printed at the end</p><p>Per worker: OK / DUP / LOST · <span class="mono">RESULT: 600/600 jobs accepted exactly once; duplicates accepted: 0; late results answered DUP: 1</span></p></div>
+<div class="card c"><p class="tag">How to read the screen</p><p>Top: the 5 Raft nodes (role, term, commit index). Below: <span class="mono">jobs: pending · leased · done · dup</span>. Fault lines appear as they happen. At the end: per-worker OK / DUP / LOST and <span class="mono">RESULT: 900/900 accepted exactly once</span>.</p></div>
 </div>
 <p class="small mono" style="margin-top:24px">ssh linux-080 · cd ~/cs6650-raft-kv · scripts/khoury/demo.sh</p>
-<aside>Now the demo. I switch to the terminal on linux-080 and run the demo script: six hundred jobs, eight workers on three machines, five Raft nodes on five more machines. The script injects four faults on a timer. At five seconds it kills two workers. At eight it pauses a third one, longer than its lease. At eleven it kills the Raft leader. At fifteen the paused worker wakes up. While it runs, watch the leader row move to another node and the done counter keep going. At the end it prints, for each worker, how many results were accepted, answered DUP or LOST, and the final check: all six hundred jobs accepted exactly once, and the late result answered DUP.</aside>
+<aside>Now the demo, the most important part. The script starts five Raft nodes and eight workers on eight Khoury machines, submits nine hundred jobs, and then breaks things on a timer. Here's what it does, and what we expect to see.
+
+At five seconds, it kills workers one and two. Each of them still holds a job, so three seconds later those leases should run out, and the jobs should go back in the queue for the others.
+
+At twelve seconds, it pauses worker three, for longer than its three-second lease. So its lease should run out too, and someone else should take its job.
+
+At twenty seconds, it kills the Raft leader. We expect a new leader in well under a second, and jobs to keep finishing.
+
+At twenty-eight, worker three wakes up. It still thinks it owns its old job, so it sends the result. But that job was already done by someone else, so we expect it to be rejected as a duplicate.
+
+Let's see if that's what really happens.</aside>
 </section>
