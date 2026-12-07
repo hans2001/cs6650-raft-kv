@@ -7,9 +7,9 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | 1 | Intro: problem + goals | 188 | 1:27 | | |
 | 2 | Design + scope | 317 | 2:26 | | |
 | 3 | Demo slide, then TERMINAL | 117 | 1:51 (slide + max(60 s run, live talk)) | | |
-| 4 | Evaluation: three plots | 186 | 1:26 | | |
+| 4 | Evaluation: three plots | 101 | 0:47 | | |
 | 5 | Wrap-up | 178 | 1:22 | | |
-| | **Total** | | **8:32** | | |
+| | **Total** | | **7:53** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -47,17 +47,15 @@ So let's see if that actually happens.
 
 [After hostname:] I'm on a Khoury lab machine. [Press Enter. Then read each bold SAY line on the terminal as it appears. Point at the JOB MOVES column when a job moves.]
 
-## 4. Evaluation: three plots  (~1:26)
+## 4. Evaluation: three plots  (~0:47)
 
 **Do:** Back in the deck. Left plot (top line, then bottom line) → middle → right, one message each; end on the Also checked strip.
 
-**Say:** Here's the same demo, as a plot. The top line is jobs finished per second, and the bottom is jobs being held. Each fault only takes away that worker's share, from twenty-six jobs a second down to twenty, then sixteen. The leader kill is just a short dip. And all nine hundred jobs still got exactly one result.
+**Say:** Here's the same demo as a plot. Top: jobs finished per second. Bottom: how many workers are holding a job. When workers die, the bottom line drops three seconds later, that's the lease running out, and the top line drops with it. The leader kill is just a short dip. So a fault only costs capacity, and all nine hundred jobs still got exactly one result.
 
-In the middle, how long a failover takes. We killed the leader thirty times, and the median is 171 milliseconds, inside the blue band, which is the election timeout. So the failover time is just the timeout we chose.
+In the middle: a failover takes about 171 milliseconds, set by the election timeout.
 
-On the right, what happens as more clients send requests at once. Up to 64 clients, throughput grows and latency stays flat. After that, throughput stops at about ten thousand a second, and latency shoots up, because every request waits in line at the one leader. That's the main limit of this design.
-
-And besides this demo, we also tested partitions, killing the whole cluster, and 334 random faults. In every run, there was never more than one leader, the logs were identical, and no read returned old data.
+On the right: throughput stops at about ten thousand a second, because everything goes through one leader. That's the main limit.
 
 ## 5. Wrap-up  (~1:22)
 
