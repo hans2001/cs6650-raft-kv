@@ -16,7 +16,7 @@
 <div class="card c"><p class="tag">Learned</p><ul class="b">
 <li>Bugs hide where faults <b>combine</b></li>
 <li>e.g. a replaced leader kept its old election timer</li>
-<li><b>Put everything into the log, even time</b></li></ul></div>
+<li><b>A lease turns “is it dead?” into “did its time run out?”</b></li></ul></div>
 <div class="card c"><p class="tag">Course concepts</p><ul class="b">
 <li>Replicated state machine, Raft consensus</li>
 <li>Majority quorums, leases</li>
@@ -28,7 +28,7 @@ What's not done: there's no log compaction, so the log grows forever, and the si
 
 What I learned: bugs hide where faults combine. For example, I cut off the leader, the others elected a new one, and then I reconnected it. The old leader stepped down, but it didn't reset its election timer, so right away it started an election and knocked out the new leader. The fix was just to reset the timer.
 
-And the big lesson: put everything into the log, even time. Then every machine computes the same answer.
+And the big lesson: a worker only borrows a job. So we never have to ask "is this worker dead?" We just ask "did its lease run out?" Because over a network, you can never really tell if a machine is dead or just slow. But you can always tell if three seconds have passed.
 
 Thank you.</aside>
 </section>

@@ -10,8 +10,8 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | 4 | Demo slide, then TERMINAL | 117 | 1:51 (slide + max(60 s run, live talk)) | | |
 | 5 | Results 1: correctness under failures | 154 | 1:11 | | |
 | 6 | Results 2: speed and its limits | 144 | 1:06 | | |
-| 7 | Wrap-up | 141 | 1:05 | | |
-| | **Total** | | **9:26** | | |
+| 7 | Wrap-up | 178 | 1:22 | | |
+| | **Total** | | **9:43** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -77,7 +77,7 @@ In the middle, what happens as more clients send requests at once. Up to 64 clie
 
 On the right, adding workers to the job queue. We get over 80 percent of perfect scaling. The gap is because each job needs two trips through Raft: one to take it, and one to finish it.
 
-## 7. Wrap-up  (~1:05)
+## 7. Wrap-up  (~1:22)
 
 **Do:** Achieved → not achieved → learned. Stop recording.
 
@@ -87,6 +87,6 @@ What's not done: there's no log compaction, so the log grows forever, and the si
 
 What I learned: bugs hide where faults combine. For example, I cut off the leader, the others elected a new one, and then I reconnected it. The old leader stepped down, but it didn't reset its election timer, so right away it started an election and knocked out the new leader. The fix was just to reset the timer.
 
-And the big lesson: put everything into the log, even time. Then every machine computes the same answer.
+And the big lesson: a worker only borrows a job. So we never have to ask "is this worker dead?" We just ask "did its lease run out?" Because over a network, you can never really tell if a machine is dead or just slow. But you can always tell if three seconds have passed.
 
 Thank you.
