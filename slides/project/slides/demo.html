@@ -8,7 +8,7 @@
 <div class="step"><p class="n">t = 28 s</p><p><b>Resume worker 3.</b> Expect: its late result is rejected. <span class="mono">dup 0 → 1</span></p></div>
 </div>
 <div class="cards" style="margin-top:32px">
-<div class="card c"><p class="tag">How to read the screen (refreshes twice a second)</p><p>Top: the 5 Raft nodes (role, term). Middle: <span class="mono">pending · leased · done · dup</span>. Bottom: one row per worker: state, the job it holds, <b>lease time left</b>, jobs done. The <span class="mono">t</span> at the top of the screen is the <span class="mono">t</span> on this slide.</p></div>
+<div class="card c"><p class="tag">How to read the screen</p><p>Top: the 5 Raft nodes (role, term). Middle: <span class="mono">pending · leased · done · dup</span>. Bottom: one row per worker: the job it holds, <b>lease time left</b>, and <b>JOB MOVES</b> (where a lost job went). The bold <b>SAY</b> line appears only once an effect is actually seen.</p></div>
 </div>
 <p class="small mono" style="margin-top:24px">ssh linux-080 · cd ~/cs6650-raft-kv · scripts/khoury/demo.sh</p>
 <aside>So before the demo, let's see what the script does. It runs five Raft nodes and eight workers on eight machines, submits nine hundred jobs, and then breaks things on a timer. So here's what we expect.
