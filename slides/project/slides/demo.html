@@ -13,7 +13,7 @@
 <p class="small mono" style="margin-top:24px">ssh linux-080 · cd ~/cs6650-raft-kv · scripts/khoury/demo.sh</p>
 <aside>So before the demo, let's see what the script does. It runs five Raft nodes and eight workers on eight machines, submits nine hundred jobs, and then breaks things on a timer. So here's what we expect.
 
-At five seconds, we kill workers one and two. Their leases should run out, and their jobs go to other workers, right? At twelve, we pause worker three, same thing. At twenty, we kill the leader, and we expect a new leader in under a second. And at twenty-eight, worker three wakes up and sends a late result, and it should be rejected, as per the design.
+At five seconds, we kill workers one and two. Their leases should run out, and their jobs go to other workers, right? At twelve, we pause worker three, same thing. At twenty, we kill the leader, and we expect a new leader in under a second. And at twenty-eight, worker three wakes up and sends a late result, and it should be rejected, just like we designed.
 
 So let's see if that actually happens.</aside>
 </section>

@@ -9,7 +9,7 @@
 <div class="card"><p class="tag">Unreliable network</p><p>Messages can be lost or late, and the network can partition. Only the majority side makes progress; the system stays correct.</p></div>
 <div class="card"><p class="tag">Jobs are safe to re-run</p><p>A slow worker loses its lease and the job is redone, so a job may run twice. Only one result is accepted.</p></div>
 </div>
-<aside>So when does this system actually work? These are the assumptions, basically the scope of this project. First, we assume crash faults, not Byzantine faults. So a machine can crash, but it never lies. Second, Raft needs a majority to commit, so we can lose two of the five machines. But if we lose a third one, writes stop, instead of going wrong. So we pick consistency over availability. And a network partition works the same way: only the majority side keeps going. And last, since a slow worker's job can be redone, a job may run twice, so jobs must be safe to re-run.
+<aside>So when does this system actually work? Here's the scope. First, crash faults, not Byzantine faults. So a machine can crash, but it never lies. Second, Raft needs a majority, so we can lose two of the five machines. If we lose a third, writes stop, instead of going wrong. So we pick consistency over availability, and a network partition works the same way: only the majority side keeps going. And last, a slow worker's job gets redone, so a job may run twice, which means jobs must be safe to re-run.
 
 And in the demo, I'll break the system within those limits.</aside>
 </section>

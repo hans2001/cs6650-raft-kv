@@ -25,9 +25,11 @@
 <li><b>Exactly-once result:</b> COMPLETE only from the holder; already DONE → DUP</li>
 </ul></div>
 </div>
-<aside>So how do five machines keep one queue? With Raft. Basically, every machine keeps its own copy of the same log, which is just a list of commands, right? One machine is elected as the leader. Every request goes to the leader, the leader puts it in order, and copies it to the others. And once a majority has it, it's committed. And if the leader fails, the rest just elect a new one. So that's layer one, Raft.
+<aside>So how do five machines keep one queue? With Raft. Every machine keeps a copy of the same log, which is just a list of commands. The leader puts requests in order and copies them to the others, and once a majority has one, it's committed. If the leader dies, the rest elect a new one. That's layer one.
 
-Now layer two. It's basically a job queue that sits on top. Let's follow an example. The client submits a job, and the command "submit job 1" goes into the log. Then a worker takes it, and "worker 3 takes job 1" goes in as well. Every second, the worker sends a heartbeat, so the log gets "worker 3 is still alive". And at the end, "worker 3 finished job 1". So every step of a job is just a line in the log, and every machine that replays it ends up with the same job table, right?
+Now layer two, the job queue on top. And the key idea is: every step of a job is just a command in that log. Let's follow an example. The client submits a job, and "submit job 1" goes into the log. A worker takes it, and "worker 3 takes job 1" goes in as well. Every second, the worker sends a heartbeat, "worker 3 is still alive". And at the end, "worker 3 finished job 1". So if a machine restarts, it just reads the log again, and it knows exactly who holds which job.
 
-So how does this fix the three problems? "Takes job 1" is actually a three-second lease, and every heartbeat renews it. If the worker crashes, the heartbeats stop, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And since the whole job table is in the log, a new leader already has every job, so nothing is lost.</aside>
+So how does this fix the three problems? Worker 3 doesn't own job 1 forever. It just borrows it for three seconds. That's called a lease, and every heartbeat renews it. If the worker crashes, the heartbeats stop, the lease runs out, and the job goes back in the queue. If a slow worker comes back late, it doesn't hold the job anymore, so its result is rejected. And since the job list is in the log, and every machine has the log, a new leader already knows every job.
+
+And who decides when three seconds is up? Not each machine's own clock, because they could disagree. The leader writes the time into the log, so every machine agrees.</aside>
 </section>

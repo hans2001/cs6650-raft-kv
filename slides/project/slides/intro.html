@@ -15,5 +15,5 @@
 
 So let's picture it. You submit a job, a worker grabs the job, runs it, and sends back the result, right? Sounds simple. But machines always fail, and that gives us three problems. Well, the first one is, a worker can crash in the middle of a job, so the job never finishes, right? Secondly, a worker can be slow, come back late, and send a second result for a job someone else already did. And third, the machine running the queue can die, and take every job with it.
 
-So here's what I built. At the bottom, we have Raft, which keeps the same log on five machines, even when some of them crash. And on top of that, we have a key-value store, where you always read the latest value, and the job queue, where every job gets done and gets exactly one result. And everything is saved to disk, so it survives a restart.</aside>
+So here's what I built. At the bottom, Raft, which keeps the same log on five machines. On top of that, the job queue, where every job gets done and gets exactly one result, plus a small key-value store. And everything is saved to disk, so it survives a restart.</aside>
 </section>
