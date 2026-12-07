@@ -10,8 +10,8 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | 4 | Demo slide, then TERMINAL | 246 | 1:55 (slide + max(60 s run, live talk)) | | |
 | 5 | Results 1: correctness under failures | 161 | 1:14 | | |
 | 6 | Results 2: speed and its limits | 123 | 0:57 | | |
-| 7 | Wrap-up | 164 | 1:16 | | |
-| | **Total** | | **9:04** | | |
+| 7 | Wrap-up | 168 | 1:18 | | |
+| | **Total** | | **9:06** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -85,7 +85,7 @@ In the middle, the key-value store. Throughput grows in a straight line up to si
 
 On the right, the job queue scales almost linearly: sixteen workers do about fifteen times the work of one. And saving everything to disk costs only three to fifteen percent, again thanks to batching.
 
-## 7. Wrap-up  (~1:16)
+## 7. Wrap-up  (~1:18)
 
 **Do:** Achieved → not achieved → learned. Stop recording.
 
@@ -93,4 +93,4 @@ On the right, the job queue scales almost linearly: sixteen workers do about fif
 
 What's not done: there's no log compaction, so the log grows forever, and the single leader limits throughput.
 
-What I learned: the hard bugs only show up when faults combine. My tests found three, like a deposed leader that kept its old election timer. And the key design idea was to put everything into the log, even time, so every machine computes the same answer. Thank you.
+What I learned: the hard bugs only show up when faults combine. My tests found three, like an old leader that had been replaced but kept its old election timer. And the key design idea was to put everything into the log, even time, so every machine computes the same answer. Thank you.

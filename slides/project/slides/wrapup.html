@@ -7,7 +7,7 @@
 </div>
 <div class="cards" style="margin-top:28px">
 <div class="card c"><p class="tag">Learned</p><ul class="b">
-<li>Bugs hide in <i>combinations</i> of faults. Tests found 3, e.g. a deposed leader that kept its old election timer</li>
+<li>Bugs hide in <i>combinations</i> of faults. Tests found 3, e.g. a replaced leader that kept its old election timer</li>
 <li>Put everything into the log, even time, so every machine computes the same answer</li>
 <li>Measure first: one measurement led to batching, median latency 50 → 10 ms</li></ul></div>
 <div class="card c"><p class="tag">Course concepts</p><p>Replicated state machine · consensus (Raft) · majority quorums · leases · linearizability · at-least-once execution with exactly-once results · consistency over availability</p></div>
@@ -16,5 +16,5 @@
 
 What's not done: there's no log compaction, so the log grows forever, and the single leader limits throughput.
 
-What I learned: the hard bugs only show up when faults combine. My tests found three, like a deposed leader that kept its old election timer. And the key design idea was to put everything into the log, even time, so every machine computes the same answer. Thank you.</aside>
+What I learned: the hard bugs only show up when faults combine. My tests found three, like an old leader that had been replaced but kept its old election timer. And the key design idea was to put everything into the log, even time, so every machine computes the same answer. Thank you.</aside>
 </section>
