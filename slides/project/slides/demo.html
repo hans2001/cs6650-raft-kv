@@ -11,15 +11,15 @@
 <div class="card c"><p class="tag">How to read the screen (refreshes twice a second)</p><p>Top: the 5 Raft nodes (role, term). Middle: <span class="mono">pending · leased · done · dup</span>. Bottom: one row per worker: state, the job it holds, <b>lease time left</b>, jobs done. The <span class="mono">t</span> at the top of the screen is the <span class="mono">t</span> on this slide.</p></div>
 </div>
 <p class="small mono" style="margin-top:24px">ssh linux-080 · cd ~/cs6650-raft-kv · scripts/khoury/demo.sh</p>
-<aside>Now the demo, the most important part. The script starts five Raft nodes and eight workers on eight Khoury machines, submits nine hundred jobs, and then breaks things on a timer. Here's what it does, and what we expect to see.
+<aside>Now the demo, the key part. The script runs five Raft nodes and eight workers on eight machines, submits nine hundred jobs, and then breaks things on a timer. Here's what we expect.
 
-At five seconds, it kills workers one and two. Each of them still holds a job, so three seconds later those leases should run out, and the jobs should go back in the queue for the others.
+At five seconds, it kills workers one and two. Their leases should run out three seconds later, and their jobs go to other workers.
 
-At twelve seconds, it pauses worker three, for longer than its three-second lease. So its lease should run out too, and someone else should take its job.
+At twelve, it pauses worker three. Same thing: its lease runs out, and someone else takes its job.
 
-At twenty seconds, it kills the Raft leader. We expect a new leader in well under a second, and jobs to keep finishing.
+At twenty, it kills the leader. We expect a new leader in under a second, and jobs keep finishing.
 
-At twenty-eight, worker three wakes up. It still thinks it owns its old job, so it sends the result. But that job was already done by someone else, so we expect it to be rejected as a duplicate.
+At twenty-eight, worker three wakes up and sends a result for a job someone else already finished. We expect it to be rejected.
 
-Let's see if that's what really happens.</aside>
+Let's see.</aside>
 </section>

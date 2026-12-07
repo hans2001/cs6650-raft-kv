@@ -1,20 +1,20 @@
 <section id="wrapup">
-<p class="eyebrow">ACHIEVED · NOT ACHIEVED · LEARNED</p>
-<h2>All seven goals and the stretch goal met</h2>
+<p class="eyebrow">WRAP-UP</p>
+<h2>A job queue that survives failures, with one result per job</h2>
 <div class="cards">
-<div class="card c"><p class="tag">Achieved</p><p>G1–G7 on 8 Khoury machines. S1: a whole-cluster crash loses no acknowledged write.</p></div>
-<div class="card c"><p class="tag">Not achieved / limits</p><p>No log compaction (non-goal). One leader = throughput ceiling. fsync under the Raft lock. No real power-loss test (unit-test model only).</p></div>
+<div class="card c"><p class="tag">Achieved</p><p>All goals on 8 Khoury machines: Raft, a KV store that always reads the latest write, the job queue with leases and exactly one result per job, saving to disk (a whole-cluster crash loses nothing).</p></div>
+<div class="card c"><p class="tag">Not achieved / limits</p><p>No log compaction: the log grows forever. One leader limits throughput (~10k ops/s). Power loss only tested with a model in the unit tests.</p></div>
 </div>
 <div class="cards" style="margin-top:28px">
-<div class="card c"><p class="tag">Bugs the tests found</p><ul class="b">
-<li>Deposed leader kept its old election timer → evicted the new leader on heal</li>
-<li>Client retried on a minority leader → waited forever</li>
-<li>Restarted empty follower ignored → commits stopped at 3 of 5</li></ul></div>
 <div class="card c"><p class="tag">Learned</p><ul class="b">
-<li>Bugs live in fault <i>combinations</i>, not the normal path</li>
-<li>Determinism is a design rule: time, order and retries go into the log</li>
-<li>Measure first: p50 = heartbeat interval → batching: 50 → 10 ms</li></ul></div>
+<li>Bugs hide in <i>combinations</i> of faults. Tests found 3, e.g. a deposed leader that kept its old election timer</li>
+<li>Put everything into the log, even time, so every machine computes the same answer</li>
+<li>Measure first: one measurement led to batching, median latency 50 → 10 ms</li></ul></div>
+<div class="card c"><p class="tag">Course concepts</p><p>Replicated state machine · consensus (Raft) · majority quorums · leases · linearizability · at-least-once execution with exactly-once results · consistency over availability</p></div>
 </div>
-<p class="small" style="margin-top:28px"><b>Course concepts:</b> replicated state machine · consensus (Raft) · leases · linearizability · at-least-once execution vs exactly-once results · f of 2f+1 fault tolerance · consistency over availability under partition</p>
-<aside>To wrap up. All seven goals and the persistence stretch goal are met on the Khoury cluster. What is not done: no log compaction, the single leader is the throughput ceiling, fsync runs under the Raft lock, and power loss is only tested with a model in the unit tests. The tests found three real bugs, and each needed a specific sequence of faults: a deposed leader that kept its old timer, a client that kept retrying a leader stuck in a minority, and a restarted follower that the leader ignored. What I learned: the bugs live in combinations of faults; determinism has to be designed in, by pushing time, order and retries into the log; and measuring first found the biggest win. The project combines the course ideas: a replicated state machine on Raft, leases, linearizable reads, and exactly-once results on top of at-least-once execution. Thank you.</aside>
+<aside>To wrap up. The goal was a job queue that keeps working when machines fail. I built it in two layers: Raft underneath, so five machines agree on one log, and the job queue on top, as lines in that log, with leases. Every goal works on the Khoury cluster, including saving to disk. So the system can lose a worker, have a slow worker, or even lose the leader, and every job still gets exactly one result.
+
+What's not done: there's no log compaction, so the log grows forever, and the single leader limits throughput.
+
+What I learned: the hard bugs only show up when faults combine. My tests found three, like a deposed leader that kept its old election timer. And the key design idea was to put everything into the log, even time, so every machine computes the same answer. Thank you.</aside>
 </section>

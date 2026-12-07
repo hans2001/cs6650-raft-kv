@@ -7,11 +7,11 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | 1 | Intro: problem + goals | 158 | 1:13 | | |
 | 2 | Design: two layers | 216 | 1:40 | | |
 | 3 | Assumptions | 107 | 0:49 | | |
-| 4 | Demo slide, then TERMINAL | 384 | 2:57 (slide + max(60 s run, live talk)) | | |
-| 5 | Results 1: correctness under failures | 153 | 1:11 | | |
-| 6 | Results 2: speed and its limits | 160 | 1:14 | | |
-| 7 | Wrap-up | 148 | 1:08 | | |
-| | **Total** | | **10:12** | | |
+| 4 | Demo slide, then TERMINAL | 246 | 1:55 (slide + max(60 s run, live talk)) | | |
+| 5 | Results 1: correctness under failures | 161 | 1:14 | | |
+| 6 | Results 2: speed and its limits | 123 | 0:57 | | |
+| 7 | Wrap-up | 145 | 1:07 | | |
+| | **Total** | | **8:55** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -47,38 +47,50 @@ And last, since a slow worker's job can be redone, a job may run twice. So jobs 
 
 In the demo, I'll break the system within these limits.
 
-## 4. Demo slide, then TERMINAL  (~2:57)
+## 4. Demo slide, then TERMINAL  (~1:55)
 
 **Do:** Walk the four steps on the slide (predict), then Alt+Tab to the terminal on linux-080 and press Enter on scripts/khoury/demo.sh (already typed). Keep talking while it runs (~60 s incl. start-up). When RESULT prints, read the last block aloud, then Alt+Tab back to the deck.
 
-**Say:** Now the demo, the most important part. The script starts five Raft nodes and eight workers on eight Khoury machines, submits nine hundred jobs, and then breaks things on a timer. Here's what it does, and what we expect to see.
+**Say:** Now the demo, the key part. The script runs five Raft nodes and eight workers on eight machines, submits nine hundred jobs, and then breaks things on a timer. Here's what we expect.
 
-At five seconds, it kills workers one and two. Each of them still holds a job, so three seconds later those leases should run out, and the jobs should go back in the queue for the others.
+At five seconds, it kills workers one and two. Their leases should run out three seconds later, and their jobs go to other workers.
 
-At twelve seconds, it pauses worker three, for longer than its three-second lease. So its lease should run out too, and someone else should take its job.
+At twelve, it pauses worker three. Same thing: its lease runs out, and someone else takes its job.
 
-At twenty seconds, it kills the Raft leader. We expect a new leader in well under a second, and jobs to keep finishing.
+At twenty, it kills the leader. We expect a new leader in under a second, and jobs keep finishing.
 
-At twenty-eight, worker three wakes up. It still thinks it owns its old job, so it sends the result. But that job was already done by someone else, so we expect it to be rejected as a duplicate.
+At twenty-eight, worker three wakes up and sends a result for a job someone else already finished. We expect it to be rejected.
 
-Let's see if that's what really happens.
+Let's see.
 
-[Press Enter. While it starts:] At the top are the five Raft nodes. In the middle, the job counters. And at the bottom, one row per worker: is it running, which job it holds, how much time is left on its lease, and how many jobs it has finished. The t at the top is the same t as on the slide. Running workers stay near three seconds, because the heartbeat renews the lease every second. [t = 5] Workers one and two are killed. Look at their rows: they still hold their jobs, but the lease is counting down ... [about t = 8] and now they hold nothing. And look, their two jobs now show up under other workers. [t = 12] Worker three is paused. Same thing: its lease counts down ... [about t = 15] and its job moves to another worker. [t = 20] Now the leader is killed. Its row says DOWN ... and another node is LEADER, with the term up by one. The workers barely notice: done keeps going up. [t = 28] Worker three wakes up. It sends the result for its old job, and dup goes from zero to one: rejected, because someone else already finished it. [At the end] Workers one and two stopped when they were killed. Worker three has one DUP. And the last line: nine hundred of nine hundred jobs accepted exactly once, zero duplicates. Everything we predicted.
+[Press Enter. While it starts:] Top: the five Raft nodes. Middle: the job counters. Bottom: one row per worker, with the job it holds and its lease time left. The t up here is the t on the slide. [t = 5] Workers one and two are killed. They still hold their jobs, and the lease is counting down ... [about t = 8] now they hold nothing, and their jobs show up under other workers. [t = 12] Worker three is paused. Its lease counts down ... [about t = 15] and its job moves too. [t = 20] The leader is killed. Its row says DOWN ... and another node is LEADER, term up by one. Done keeps going up. [t = 28] Worker three wakes up, and dup goes to one: its late result was rejected. [At the end] And the last line: nine hundred of nine hundred jobs accepted exactly once. Everything we predicted.
 
-## 5. Results 1: correctness under failures  (~1:11)
+## 5. Results 1: correctness under failures  (~1:14)
 
-**Do:** Back in the deck. Left plot first, then right plot, then the bottom strip.
+**Do:** Back in the deck. Left plot (top line, then bottom line), then right plot.
 
-**Say:** What did the demo show? This plot is the same scenario, measured. The height is jobs finished per second, and it follows the number of live workers, because each worker can do about five two-hundred-millisecond jobs a second. So a fault only removes that worker's share of capacity. Killing the leader does not show at all: a new leader is elected in about 170 milliseconds, and a worker only needs the leader at the start and end of a job. All six hundred jobs were accepted exactly once. On the right is the key-value store with five nodes. Killing two nodes barely matters, three of five is still a majority. Killing the third stops all writes for five seconds. That is the trade-off: without a majority Raft waits instead of answering wrong. On top of that, partitions, whole-cluster crashes and a chaos test with three hundred thirty-four random faults never broke the checks.
+**Say:** Here's the same demo as a plot, with the faults at the same times. The top is jobs finished per second, the bottom is how many jobs are held.
 
-## 6. Results 2: speed and its limits  (~1:14)
+The message: a fault only costs that worker's share of the capacity. Each worker does about three jobs a second, so eight workers give about twenty-six, six give twenty, and five give sixteen. And look at the bottom line right after the kill: it stays at eight for three seconds, because the dead workers still hold their leases until they run out. Killing the leader causes a short dip, and then it's back. And all nine hundred jobs got exactly one result.
 
-**Do:** Left → middle → right plot, then the fsync row.
+On the right is the key-value store, and this is the boundary from the assumptions slide. Kill two of five nodes, and almost nothing happens. Kill a third, and writes stop for five seconds, because there's no majority. Restart one, and it's back, and no read ever returned old data.
 
-**Say:** Now speed. On the left, failover: thirty leader kills, median 171 milliseconds, about the rest of one election timeout plus one vote round. The tail, up to 379, is split votes, and during that time nothing can commit. In the middle, the key-value store. Throughput grows linearly up to 64 threads at a flat ten milliseconds, because everything proposed in one ten-millisecond tick goes out as one batch, and three or five nodes look the same because the leader only waits for a majority. The weakness is the single leader: every request, even a read, goes through it, so past about ten thousand operations per second it saturates, throughput falls to seven thousand and p99 latency climbs to 150 milliseconds. On the right, the job layer scales almost linearly to sixteen workers; the cost is two Raft round trips per job. And persistence: thanks to batching, fsync costs three percent below the peak and about fifteen percent at the peak.
+## 6. Results 2: speed and its limits  (~0:57)
 
-## 7. Wrap-up  (~1:08)
+**Do:** Left → middle → right plot, then point at the fsync row.
 
-**Do:** Four cards clockwise, then the course-concepts line. Stop recording.
+**Say:** Now, how fast is it, and where does it stop? On the left, failover. Over thirty leader kills, a new leader takes 171 milliseconds in the median, which is about one election timeout.
 
-**Say:** To wrap up. All seven goals and the persistence stretch goal are met on the Khoury cluster. What is not done: no log compaction, the single leader is the throughput ceiling, fsync runs under the Raft lock, and power loss is only tested with a model in the unit tests. The tests found three real bugs, and each needed a specific sequence of faults: a deposed leader that kept its old timer, a client that kept retrying a leader stuck in a minority, and a restarted follower that the leader ignored. What I learned: the bugs live in combinations of faults; determinism has to be designed in, by pushing time, order and retries into the log; and measuring first found the biggest win. The project combines the course ideas: a replicated state machine on Raft, leases, linearizable reads, and exactly-once results on top of at-least-once execution. Thank you.
+In the middle, the key-value store. Throughput grows in a straight line up to sixty-four threads, because the leader sends everything that arrives in the same ten milliseconds as one batch. But it tops out around ten thousand operations a second, because every request goes through the one leader. That's the main limit of this design.
+
+On the right, the job queue scales almost linearly: sixteen workers do about fifteen times the work of one. And saving everything to disk costs only three to fifteen percent, again thanks to batching.
+
+## 7. Wrap-up  (~1:07)
+
+**Do:** Achieved → not achieved → learned. Stop recording.
+
+**Say:** To wrap up. The goal was a job queue that keeps working when machines fail. I built it in two layers: Raft underneath, so five machines agree on one log, and the job queue on top, as lines in that log, with leases. Every goal works on the Khoury cluster, including saving to disk. So the system can lose a worker, have a slow worker, or even lose the leader, and every job still gets exactly one result.
+
+What's not done: there's no log compaction, so the log grows forever, and the single leader limits throughput.
+
+What I learned: the hard bugs only show up when faults combine. My tests found three, like a deposed leader that kept its old election timer. And the key design idea was to put everything into the log, even time, so every machine computes the same answer. Thank you.

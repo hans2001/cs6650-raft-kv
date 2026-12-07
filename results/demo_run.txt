@@ -1,0 +1,1926 @@
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   0.0 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      932
+  node1  linux-076  LEADER *  1      933
+  node2  linux-077  follower  1      932
+  node3  linux-078  follower  1      932
+  node4  linux-079  follower  1      932
+
+  jobs: pending=892 leased=8 done=0 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      running   1          2.9 s       0
+  w2      running   2          2.9 s       0
+  w3      running   3          2.9 s       0
+  w4      running   4          2.9 s       0
+  w5      running   5          2.9 s       0
+  w6      running   6          2.9 s       0
+  w7      running   7          3.0 s       0
+  w8      running   8          3.0 s       0
+
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   0.6 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      965
+  node1  linux-076  LEADER *  1      968
+  node2  linux-077  follower  1      967
+  node3  linux-078  follower  1      967
+  node4  linux-079  follower  1      967
+
+  jobs: pending=877 leased=8 done=15 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      running   17         2.9 s       2
+  w2      running   18         2.9 s       2
+  w3      running   19         2.9 s       2
+  w4      running   20         2.9 s       2
+  w5      running   21         3.0 s       2
+  w6      running   22         3.0 s       2
+  w7      running   23         3.0 s       2
+  w8      running   -          -           2
+
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   1.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      995
+  node1  linux-076  LEADER *  1      999
+  node2  linux-077  follower  1      999
+  node3  linux-078  follower  1      1001
+  node4  linux-079  follower  1      1002
+
+  jobs: pending=864 leased=8 done=28 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      running   33         2.9 s       4
+  w2      running   34         3.0 s       4
+  w3      running   35         3.0 s       4
+  w4      running   36         3.0 s       4
+  w5      running   -          -           4
+  w6      running   30         2.7 s       3
+  w7      running   31         2.7 s       3
+  w8      running   32         2.7 s       3
+
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   1.8 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1024
+  node1  linux-076  LEADER *  1      1028
+  node2  linux-077  follower  1      1028
+  node3  linux-078  follower  1      1030
+  node4  linux-079  follower  1      1031
+
+  jobs: pending=851 leased=8 done=41 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      running   49         3.0 s       6
+  w2      running   -          -           6
+  w3      running   43         2.7 s       5
+  w4      running   44         2.7 s       5
+  w5      running   45         2.7 s       5
+  w6      running   46         2.7 s       5
+  w7      running   47         2.7 s       5
+  w8      running   48         2.8 s       5
+
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   2.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1057
+  node1  linux-076  LEADER *  1      1058
+  node2  linux-077  follower  1      1058
+  node3  linux-078  follower  1      1059
+  node4  linux-079  follower  1      1060
+
+  jobs: pending=836 leased=8 done=56 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      running   57         2.7 s       7
+  w2      running   58         2.7 s       7
+  w3      running   59         2.7 s       7
+  w4      running   60         2.7 s       7
+  w5      running   61         2.8 s       7
+  w6      running   62         2.8 s       7
+  w7      running   63         2.8 s       7
+  w8      running   64         2.8 s       7
+
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   3.0 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1092
+  node1  linux-076  LEADER *  1      1093
+  node2  linux-077  follower  1      1092
+  node3  linux-078  follower  1      1092
+  node4  linux-079  follower  1      1092
+
+  jobs: pending=820 leased=8 done=72 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      running   73         2.7 s       9
+  w2      running   74         2.8 s       9
+  w3      running   75         2.8 s       9
+  w4      running   76         2.8 s       9
+  w5      running   77         2.8 s       9
+  w6      running   78         2.8 s       9
+  w7      running   79         2.8 s       9
+  w8      running   80         2.8 s       9
+
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   3.6 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1127
+  node1  linux-076  LEADER *  1      1128
+  node2  linux-077  follower  1      1127
+  node3  linux-078  follower  1      1127
+  node4  linux-079  follower  1      1127
+
+  jobs: pending=804 leased=8 done=88 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      running   89         2.8 s       11
+  w2      running   90         2.8 s       11
+  w3      running   91         2.8 s       11
+  w4      running   92         2.8 s       11
+  w5      running   93         2.8 s       11
+  w6      running   94         2.9 s       11
+  w7      running   95         2.9 s       11
+  w8      running   96         2.9 s       11
+
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   4.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1163
+  node1  linux-076  LEADER *  1      1164
+  node2  linux-077  follower  1      1163
+  node3  linux-078  follower  1      1163
+  node4  linux-079  follower  1      1163
+
+  jobs: pending=788 leased=8 done=104 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      running   105        2.8 s       13
+  w2      running   106        2.8 s       13
+  w3      running   107        2.8 s       13
+  w4      running   108        2.8 s       13
+  w5      running   109        2.9 s       13
+  w6      running   110        2.9 s       13
+  w7      running   111        2.9 s       13
+  w8      running   112        2.9 s       13
+
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   4.8 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1198
+  node1  linux-076  LEADER *  1      1199
+  node2  linux-077  follower  1      1198
+  node3  linux-078  follower  1      1198
+  node4  linux-079  follower  1      1198
+
+  jobs: pending=772 leased=8 done=120 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      running   121        2.8 s       15
+  w2      running   122        2.9 s       15
+  w3      running   123        2.9 s       15
+  w4      running   124        2.9 s       15
+  w5      running   125        2.9 s       15
+  w6      running   126        2.9 s       15
+  w7      running   127        2.9 s       15
+  w8      running   128        3.0 s       15
+
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   5.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1233
+  node1  linux-076  LEADER *  1      1234
+  node2  linux-077  follower  1      1233
+  node3  linux-078  follower  1      1233
+  node4  linux-079  follower  1      1233
+
+  jobs: pending=756 leased=8 done=136 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    137        2.8 s       17
+  w2      KILLED    138        2.9 s       17
+  w3      running   139        2.9 s       17
+  w4      running   140        2.9 s       17
+  w5      running   141        2.9 s       17
+  w6      running   142        2.9 s       17
+  w7      running   143        2.9 s       17
+  w8      running   144        3.0 s       17
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   6.1 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1258
+  node1  linux-076  LEADER *  1      1261
+  node2  linux-077  follower  1      1260
+  node3  linux-078  follower  1      1260
+  node4  linux-079  follower  1      1260
+
+  jobs: pending=745 leased=8 done=147 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    137        2.2 s       17
+  w2      KILLED    138        2.3 s       17
+  w3      running   151        2.9 s       19
+  w4      running   152        2.9 s       19
+  w5      running   153        3.0 s       19
+  w6      running   154        3.0 s       19
+  w7      running   155        3.0 s       19
+  w8      running   -          -           19
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   6.7 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1280
+  node1  linux-076  LEADER *  1      1285
+  node2  linux-077  follower  1      1285
+  node3  linux-078  follower  1      1287
+  node4  linux-079  follower  1      1288
+
+  jobs: pending=736 leased=8 done=156 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    137        1.6 s       17
+  w2      KILLED    138        1.7 s       17
+  w3      running   163        3.0 s       21
+  w4      running   164        3.0 s       21
+  w5      running   165        3.0 s       21
+  w6      running   -          -           21
+  w7      running   161        2.7 s       20
+  w8      running   162        2.7 s       20
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   7.3 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1304
+  node1  linux-076  LEADER *  1      1308
+  node2  linux-077  follower  1      1308
+  node3  linux-078  follower  1      1309
+  node4  linux-079  follower  1      1311
+
+  jobs: pending=726 leased=8 done=166 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    137        1.0 s       17
+  w2      KILLED    138        1.1 s       17
+  w3      running   175        3.0 s       23
+  w4      running   -          -           23
+  w5      running   171        2.7 s       22
+  w6      running   172        2.7 s       22
+  w7      running   173        2.7 s       22
+  w8      running   174        2.7 s       22
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   7.9 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1330
+  node1  linux-076  LEADER *  1      1331
+  node2  linux-077  follower  1      1331
+  node3  linux-078  follower  1      1332
+  node4  linux-079  follower  1      1334
+
+  jobs: pending=714 leased=8 done=178 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    137        0.4 s       17
+  w2      KILLED    138        0.4 s       17
+  w3      running   181        2.7 s       24
+  w4      running   182        2.7 s       24
+  w5      running   183        2.7 s       24
+  w6      running   184        2.7 s       24
+  w7      running   185        2.7 s       24
+  w8      running   186        2.8 s       24
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   8.5 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1357
+  node1  linux-076  LEADER *  1      1358
+  node2  linux-077  follower  1      1357
+  node3  linux-078  follower  1      1357
+  node4  linux-079  follower  1      1357
+
+  jobs: pending=702 leased=8 done=190 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    137        0.0 s       17
+  w2      KILLED    138        0.0 s       17
+  w3      running   193        2.7 s       26
+  w4      running   194        2.7 s       26
+  w5      running   195        2.8 s       26
+  w6      running   196        2.8 s       26
+  w7      running   197        2.8 s       26
+  w8      running   198        2.8 s       26
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   9.1 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1384
+  node1  linux-076  LEADER *  1      1385
+  node2  linux-077  follower  1      1384
+  node3  linux-078  follower  1      1384
+  node4  linux-079  follower  1      1384
+
+  jobs: pending=692 leased=6 done=202 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   137        2.8 s       28
+  w4      running   138        2.8 s       28
+  w5      running   205        2.8 s       28
+  w6      running   206        2.8 s       28
+  w7      running   207        2.8 s       28
+  w8      running   208        2.8 s       28
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =   9.7 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1412
+  node1  linux-076  LEADER *  1      1413
+  node2  linux-077  follower  1      1412
+  node3  linux-078  follower  1      1412
+  node4  linux-079  follower  1      1413
+
+  jobs: pending=680 leased=6 done=214 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   215        2.8 s       30
+  w4      running   216        2.8 s       30
+  w5      running   217        2.8 s       30
+  w6      running   218        2.8 s       30
+  w7      running   219        2.8 s       30
+  w8      running   220        2.9 s       30
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  10.3 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1439
+  node1  linux-076  LEADER *  1      1440
+  node2  linux-077  follower  1      1439
+  node3  linux-078  follower  1      1439
+  node4  linux-079  follower  1      1440
+
+  jobs: pending=668 leased=6 done=226 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   227        2.8 s       32
+  w4      running   228        2.8 s       32
+  w5      running   229        2.9 s       32
+  w6      running   230        2.9 s       32
+  w7      running   231        2.9 s       32
+  w8      running   232        2.9 s       32
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  11.0 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1466
+  node1  linux-076  LEADER *  1      1467
+  node2  linux-077  follower  1      1466
+  node3  linux-078  follower  1      1466
+  node4  linux-079  follower  1      1467
+
+  jobs: pending=656 leased=6 done=238 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   239        2.8 s       34
+  w4      running   240        2.8 s       34
+  w5      running   241        2.9 s       34
+  w6      running   242        2.9 s       34
+  w7      running   243        2.9 s       34
+  w8      running   244        2.9 s       34
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  11.6 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1493
+  node1  linux-076  LEADER *  1      1494
+  node2  linux-077  follower  1      1493
+  node3  linux-078  follower  1      1493
+  node4  linux-079  follower  1      1494
+
+  jobs: pending=644 leased=6 done=250 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   251        2.9 s       36
+  w4      running   252        2.9 s       36
+  w5      running   253        2.9 s       36
+  w6      running   254        2.9 s       36
+  w7      running   255        2.9 s       36
+  w8      running   256        2.9 s       36
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  12.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1521
+  node1  linux-076  LEADER *  1      1522
+  node2  linux-077  follower  1      1521
+  node3  linux-078  follower  1      1521
+  node4  linux-079  follower  1      1521
+
+  jobs: pending=632 leased=6 done=262 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    263        2.9 s       38
+  w4      running   264        2.9 s       38
+  w5      running   265        2.9 s       38
+  w6      running   266        2.9 s       38
+  w7      running   267        2.9 s       38
+  w8      running   268        3.0 s       38
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  12.8 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1544
+  node1  linux-076  LEADER *  1      1545
+  node2  linux-077  follower  1      1544
+  node3  linux-078  follower  1      1544
+  node4  linux-079  follower  1      1545
+
+  jobs: pending=622 leased=6 done=272 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    263        2.2 s       38
+  w4      running   274        2.9 s       40
+  w5      running   275        2.9 s       40
+  w6      running   276        2.9 s       40
+  w7      running   277        2.9 s       40
+  w8      running   278        3.0 s       40
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  13.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1566
+  node1  linux-076  LEADER *  1      1568
+  node2  linux-077  follower  1      1566
+  node3  linux-078  follower  1      1566
+  node4  linux-079  follower  1      1568
+
+  jobs: pending=613 leased=6 done=281 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    263        1.6 s       38
+  w4      running   284        2.9 s       42
+  w5      running   285        2.9 s       42
+  w6      running   286        3.0 s       42
+  w7      running   287        3.0 s       42
+  w8      running   288        3.0 s       42
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  14.1 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1589
+  node1  linux-076  LEADER *  1      1591
+  node2  linux-077  follower  1      1589
+  node3  linux-078  follower  1      1589
+  node4  linux-079  follower  1      1591
+
+  jobs: pending=603 leased=6 done=291 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    263        1.0 s       38
+  w4      running   294        2.9 s       44
+  w5      running   295        2.9 s       44
+  w6      running   296        3.0 s       44
+  w7      running   297        3.0 s       44
+  w8      running   -          -           44
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  14.7 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1611
+  node1  linux-076  LEADER *  1      1612
+  node2  linux-077  follower  1      1612
+  node3  linux-078  follower  1      1614
+  node4  linux-079  follower  1      1614
+
+  jobs: pending=595 leased=5 done=300 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    263        0.4 s       38
+  w4      running   304        3.0 s       46
+  w5      running   305        3.0 s       46
+  w6      running   306        3.0 s       46
+  w7      running   -          -           46
+  w8      running   303        2.7 s       45
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  15.3 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1631
+  node1  linux-076  LEADER *  1      1635
+  node2  linux-077  follower  1      1635
+  node3  linux-078  follower  1      1636
+  node4  linux-079  follower  1      1637
+
+  jobs: pending=588 leased=4 done=308 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   263        3.0 s       48
+  w5      running   -          -           48
+  w6      running   311        2.7 s       47
+  w7      running   312        2.7 s       47
+  w8      running   313        2.7 s       47
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  15.9 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1652
+  node1  linux-076  LEADER *  1      1654
+  node2  linux-077  follower  1      1654
+  node3  linux-078  follower  1      1656
+  node4  linux-079  follower  1      1658
+
+  jobs: pending=578 leased=5 done=317 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   -          -           50
+  w5      running   319        2.7 s       49
+  w6      running   320        2.7 s       49
+  w7      running   321        2.7 s       49
+  w8      running   322        2.7 s       49
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  16.5 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1673
+  node1  linux-076  LEADER *  1      1675
+  node2  linux-077  follower  1      1675
+  node3  linux-078  follower  1      1676
+  node4  linux-079  follower  1      1677
+
+  jobs: pending=568 leased=5 done=327 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   328        2.7 s       51
+  w5      running   329        2.7 s       51
+  w6      running   330        2.7 s       51
+  w7      running   331        2.7 s       51
+  w8      running   332        2.8 s       51
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  17.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1696
+  node1  linux-076  LEADER *  1      1698
+  node2  linux-077  follower  1      1698
+  node3  linux-078  follower  1      1700
+  node4  linux-079  follower  1      1701
+
+  jobs: pending=558 leased=5 done=337 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   338        2.7 s       53
+  w5      running   339        2.7 s       53
+  w6      running   340        2.7 s       53
+  w7      running   341        2.7 s       53
+  w8      running   342        2.8 s       53
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  17.8 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1720
+  node1  linux-076  LEADER *  1      1721
+  node2  linux-077  follower  1      1720
+  node3  linux-078  follower  1      1720
+  node4  linux-079  follower  1      1721
+
+  jobs: pending=548 leased=5 done=347 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   348        2.7 s       55
+  w5      running   349        2.7 s       55
+  w6      running   350        2.8 s       55
+  w7      running   351        2.8 s       55
+  w8      running   352        2.8 s       55
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  18.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1743
+  node1  linux-076  LEADER *  1      1744
+  node2  linux-077  follower  1      1743
+  node3  linux-078  follower  1      1743
+  node4  linux-079  follower  1      1744
+
+  jobs: pending=538 leased=5 done=357 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   358        2.7 s       57
+  w5      running   359        2.8 s       57
+  w6      running   360        2.8 s       57
+  w7      running   361        2.8 s       57
+  w8      running   362        2.8 s       57
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  19.0 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1766
+  node1  linux-076  LEADER *  1      1767
+  node2  linux-077  follower  1      1766
+  node3  linux-078  follower  1      1766
+  node4  linux-079  follower  1      1766
+
+  jobs: pending=528 leased=5 done=367 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   368        2.8 s       59
+  w5      running   369        2.8 s       59
+  w6      running   370        2.8 s       59
+  w7      running   371        2.8 s       59
+  w8      running   372        2.8 s       59
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  19.6 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  1      1789
+  node1  linux-076  LEADER *  1      1790
+  node2  linux-077  follower  1      1789
+  node3  linux-078  follower  1      1790
+  node4  linux-079  follower  1      1790
+
+  jobs: pending=518 leased=5 done=377 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   378        2.8 s       61
+  w5      running   379        2.8 s       61
+  w6      running   380        2.8 s       61
+  w7      running   381        2.8 s       61
+  w8      running   382        2.9 s       61
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  20.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      1823
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      1823
+  node3  linux-078  follower  2      1823
+  node4  linux-079  LEADER *  2      1824
+
+  jobs: pending=503 leased=5 done=392 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   397        2.9 s       64
+  w5      running   394        2.9 s       64
+  w6      running   395        2.9 s       64
+  w7      running   396        2.9 s       64
+  w8      running   393        2.8 s       64
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  21.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      1847
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      1847
+  node3  linux-078  follower  2      1847
+  node4  linux-079  LEADER *  2      1848
+
+  jobs: pending=493 leased=5 done=402 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   407        2.8 s       66
+  w5      running   404        2.8 s       66
+  w6      running   405        2.8 s       66
+  w7      running   406        2.8 s       66
+  w8      running   403        2.7 s       66
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  22.0 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      1870
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      1870
+  node3  linux-078  follower  2      1870
+  node4  linux-079  LEADER *  2      1871
+
+  jobs: pending=483 leased=5 done=412 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   417        2.8 s       68
+  w5      running   414        2.8 s       68
+  w6      running   415        2.8 s       68
+  w7      running   416        2.8 s       68
+  w8      running   413        2.8 s       68
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  22.6 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      1893
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      1893
+  node3  linux-078  follower  2      1893
+  node4  linux-079  LEADER *  2      1894
+
+  jobs: pending=473 leased=5 done=422 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   427        2.9 s       70
+  w5      running   424        2.8 s       70
+  w6      running   425        2.8 s       70
+  w7      running   426        2.8 s       70
+  w8      running   423        2.8 s       70
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  23.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      1917
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      1917
+  node3  linux-078  follower  2      1917
+  node4  linux-079  LEADER *  2      1918
+
+  jobs: pending=463 leased=5 done=432 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   437        2.8 s       72
+  w5      running   434        2.8 s       72
+  w6      running   435        2.8 s       72
+  w7      running   436        2.8 s       72
+  w8      running   433        2.8 s       72
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  23.9 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      1940
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      1940
+  node3  linux-078  follower  2      1940
+  node4  linux-079  LEADER *  2      1941
+
+  jobs: pending=453 leased=5 done=442 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   447        2.9 s       74
+  w5      running   444        2.8 s       74
+  w6      running   445        2.8 s       74
+  w7      running   446        2.8 s       74
+  w8      running   443        2.8 s       74
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  24.5 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      1963
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      1963
+  node3  linux-078  follower  2      1963
+  node4  linux-079  LEADER *  2      1964
+
+  jobs: pending=443 leased=5 done=452 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   457        2.9 s       76
+  w5      running   454        2.8 s       76
+  w6      running   455        2.8 s       76
+  w7      running   456        2.8 s       76
+  w8      running   453        2.8 s       76
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  25.1 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      1986
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      1987
+  node3  linux-078  follower  2      1987
+  node4  linux-079  LEADER *  2      1988
+
+  jobs: pending=433 leased=5 done=462 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   467        2.8 s       78
+  w5      running   464        2.8 s       78
+  w6      running   465        2.8 s       78
+  w7      running   466        2.8 s       78
+  w8      running   463        2.8 s       78
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  25.8 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2010
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2010
+  node3  linux-078  follower  2      2010
+  node4  linux-079  LEADER *  2      2011
+
+  jobs: pending=423 leased=5 done=472 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   477        2.8 s       80
+  w5      running   474        2.8 s       80
+  w6      running   475        2.8 s       80
+  w7      running   476        2.8 s       80
+  w8      running   473        2.8 s       80
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  26.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2033
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2033
+  node3  linux-078  follower  2      2033
+  node4  linux-079  LEADER *  2      2034
+
+  jobs: pending=413 leased=5 done=482 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   487        2.9 s       82
+  w5      running   484        2.8 s       82
+  w6      running   485        2.8 s       82
+  w7      running   486        2.8 s       82
+  w8      running   483        2.8 s       82
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  27.0 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2056
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2056
+  node3  linux-078  follower  2      2056
+  node4  linux-079  LEADER *  2      2057
+
+  jobs: pending=403 leased=5 done=492 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   497        2.9 s       84
+  w5      running   494        2.8 s       84
+  w6      running   495        2.8 s       84
+  w7      running   496        2.8 s       84
+  w8      running   493        2.8 s       84
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  27.7 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2081
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2084
+  node3  linux-078  follower  2      2086
+  node4  linux-079  LEADER *  2      2089
+
+  jobs: pending=393 leased=5 done=502 dup=0
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      PAUSED    -          -           38
+  w4      running   507        2.8 s       86
+  w5      running   504        2.7 s       86
+  w6      running   505        2.7 s       86
+  w7      running   506        2.7 s       86
+  w8      running   503        2.7 s       86
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  28.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2105
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2109
+  node3  linux-078  follower  2      2111
+  node4  linux-079  LEADER *  2      2114
+
+  jobs: pending=382 leased=6 done=512 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   518        3.0 s       38
+  w4      running   517        2.8 s       88
+  w5      running   514        2.7 s       88
+  w6      running   515        2.7 s       88
+  w7      running   516        2.7 s       88
+  w8      running   513        2.7 s       88
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  29.1 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2132
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2133
+  node3  linux-078  follower  2      2134
+  node4  linux-079  LEADER *  2      2136
+
+  jobs: pending=371 leased=6 done=523 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   -          -           40
+  w4      running   529        2.8 s       90
+  w5      running   526        2.7 s       90
+  w6      running   527        2.7 s       90
+  w7      running   528        2.7 s       90
+  w8      running   525        2.7 s       90
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  29.7 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2160
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2164
+  node3  linux-078  follower  2      2166
+  node4  linux-079  LEADER *  2      2169
+
+  jobs: pending=358 leased=6 done=536 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   542        3.0 s       42
+  w4      running   541        2.8 s       92
+  w5      running   538        2.7 s       92
+  w6      running   539        2.7 s       92
+  w7      running   540        2.7 s       92
+  w8      running   -          -           93
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  30.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2190
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2195
+  node3  linux-078  follower  2      2195
+  node4  linux-079  LEADER *  2      2196
+
+  jobs: pending=347 leased=6 done=547 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   554        2.9 s       44
+  w4      running   553        2.7 s       94
+  w5      running   556        3.0 s       95
+  w6      running   -          -           95
+  w7      running   552        2.7 s       94
+  w8      running   555        3.0 s       95
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  31.0 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2214
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2216
+  node3  linux-078  follower  2      2218
+  node4  linux-079  LEADER *  2      2222
+
+  jobs: pending=334 leased=6 done=560 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   566        3.0 s       46
+  w4      running   565        2.8 s       96
+  w5      running   562        2.7 s       96
+  w6      running   563        2.7 s       96
+  w7      running   564        2.7 s       96
+  w8      running   561        2.7 s       96
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  31.6 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2239
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2240
+  node3  linux-078  follower  2      2241
+  node4  linux-079  LEADER *  2      2242
+
+  jobs: pending=323 leased=6 done=571 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   572        2.7 s       47
+  w4      running   577        2.8 s       98
+  w5      running   574        2.7 s       98
+  w6      running   575        2.7 s       98
+  w7      running   576        2.8 s       98
+  w8      running   573        2.7 s       98
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  32.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2267
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2269
+  node3  linux-078  follower  2      2270
+  node4  linux-079  LEADER *  2      2273
+
+  jobs: pending=311 leased=6 done=583 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   -          -           50
+  w4      running   589        2.8 s       100
+  w5      running   586        2.7 s       100
+  w6      running   587        2.7 s       100
+  w7      running   588        2.7 s       100
+  w8      running   585        2.7 s       100
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  32.9 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2295
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2297
+  node3  linux-078  follower  2      2298
+  node4  linux-079  LEADER *  2      2302
+
+  jobs: pending=299 leased=6 done=595 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   602        3.0 s       52
+  w4      running   601        2.8 s       102
+  w5      running   598        2.7 s       102
+  w6      running   599        2.7 s       102
+  w7      running   600        2.7 s       102
+  w8      running   597        2.7 s       102
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  33.5 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2321
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2321
+  node3  linux-078  follower  2      2322
+  node4  linux-079  LEADER *  2      2324
+
+  jobs: pending=287 leased=6 done=607 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   608        2.7 s       53
+  w4      running   613        2.8 s       104
+  w5      running   610        2.7 s       104
+  w6      running   611        2.8 s       104
+  w7      running   612        2.8 s       104
+  w8      running   609        2.7 s       104
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  34.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2348
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2348
+  node3  linux-078  follower  2      2348
+  node4  linux-079  LEADER *  2      2349
+
+  jobs: pending=275 leased=6 done=619 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   620        2.7 s       55
+  w4      running   625        2.9 s       106
+  w5      running   622        2.8 s       106
+  w6      running   623        2.8 s       106
+  w7      running   624        2.8 s       106
+  w8      running   621        2.8 s       106
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  34.8 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2376
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2376
+  node3  linux-078  follower  2      2376
+  node4  linux-079  LEADER *  2      2378
+
+  jobs: pending=263 leased=6 done=631 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   632        2.7 s       57
+  w4      running   637        2.8 s       108
+  w5      running   634        2.8 s       108
+  w6      running   635        2.8 s       108
+  w7      running   636        2.8 s       108
+  w8      running   633        2.7 s       108
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  35.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2403
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2404
+  node3  linux-078  follower  2      2405
+  node4  linux-079  LEADER *  2      2407
+
+  jobs: pending=251 leased=6 done=643 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   644        2.7 s       59
+  w4      running   649        2.8 s       110
+  w5      running   646        2.7 s       110
+  w6      running   647        2.7 s       110
+  w7      running   648        2.8 s       110
+  w8      running   645        2.7 s       110
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  36.1 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2430
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2430
+  node3  linux-078  follower  2      2430
+  node4  linux-079  LEADER *  2      2431
+
+  jobs: pending=239 leased=6 done=655 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   656        2.7 s       61
+  w4      running   661        2.8 s       112
+  w5      running   658        2.8 s       112
+  w6      running   659        2.8 s       112
+  w7      running   660        2.8 s       112
+  w8      running   657        2.8 s       112
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  36.7 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2457
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2458
+  node3  linux-078  follower  2      2458
+  node4  linux-079  LEADER *  2      2459
+
+  jobs: pending=227 leased=6 done=667 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   668        2.8 s       63
+  w4      running   673        2.9 s       114
+  w5      running   670        2.8 s       114
+  w6      running   671        2.8 s       114
+  w7      running   672        2.8 s       114
+  w8      running   669        2.8 s       114
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  37.3 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2485
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2485
+  node3  linux-078  follower  2      2485
+  node4  linux-079  LEADER *  2      2486
+
+  jobs: pending=215 leased=6 done=679 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   680        2.8 s       65
+  w4      running   685        2.9 s       116
+  w5      running   682        2.8 s       116
+  w6      running   683        2.9 s       116
+  w7      running   684        2.9 s       116
+  w8      running   681        2.8 s       116
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  37.9 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2512
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2512
+  node3  linux-078  follower  2      2512
+  node4  linux-079  LEADER *  2      2513
+
+  jobs: pending=203 leased=6 done=691 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   692        2.8 s       67
+  w4      running   697        2.9 s       118
+  w5      running   694        2.9 s       118
+  w6      running   695        2.9 s       118
+  w7      running   696        2.9 s       118
+  w8      running   693        2.9 s       118
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  38.5 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2539
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2539
+  node3  linux-078  follower  2      2539
+  node4  linux-079  LEADER *  2      2540
+
+  jobs: pending=192 leased=5 done=703 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   704        2.9 s       69
+  w4      running   709        3.0 s       120
+  w5      running   706        2.9 s       120
+  w6      running   707        2.9 s       120
+  w7      running   708        2.9 s       120
+  w8      running   705        2.9 s       120
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  39.1 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2565
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2566
+  node3  linux-078  follower  2      2566
+  node4  linux-079  LEADER *  2      2567
+
+  jobs: pending=180 leased=6 done=714 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   716        2.9 s       71
+  w4      running   715        2.7 s       121
+  w5      running   718        2.9 s       122
+  w6      running   719        2.9 s       122
+  w7      running   720        3.0 s       122
+  w8      running   717        2.9 s       122
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  39.8 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2591
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2591
+  node3  linux-078  follower  2      2591
+  node4  linux-079  LEADER *  2      2594
+
+  jobs: pending=169 leased=5 done=726 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   728        2.9 s       73
+  w4      running   727        2.7 s       123
+  w5      running   730        3.0 s       124
+  w6      running   731        3.0 s       124
+  w7      running   732        3.0 s       124
+  w8      running   729        3.0 s       124
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  40.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2615
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2617
+  node3  linux-078  follower  2      2619
+  node4  linux-079  LEADER *  2      2620
+
+  jobs: pending=160 leased=5 done=735 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   740        3.0 s       75
+  w4      running   739        2.7 s       125
+  w5      running   -          -           126
+  w6      running   737        2.7 s       125
+  w7      running   738        2.7 s       125
+  w8      running   741        3.0 s       126
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  41.0 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2636
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2639
+  node3  linux-078  follower  2      2640
+  node4  linux-079  LEADER *  2      2644
+
+  jobs: pending=149 leased=6 done=745 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   -          -           77
+  w4      running   751        2.8 s       127
+  w5      running   748        2.7 s       127
+  w6      running   749        2.7 s       127
+  w7      running   750        2.7 s       127
+  w8      running   747        2.7 s       127
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  41.6 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2663
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2663
+  node3  linux-078  follower  2      2663
+  node4  linux-079  LEADER *  2      2665
+
+  jobs: pending=137 leased=6 done=757 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   758        2.7 s       78
+  w4      running   763        2.8 s       129
+  w5      running   760        2.7 s       129
+  w6      running   761        2.8 s       129
+  w7      running   762        2.8 s       129
+  w8      running   759        2.7 s       129
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  42.2 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2690
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2690
+  node3  linux-078  follower  2      2690
+  node4  linux-079  LEADER *  2      2692
+
+  jobs: pending=125 leased=6 done=769 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   770        2.8 s       80
+  w4      running   775        2.9 s       131
+  w5      running   772        2.8 s       131
+  w6      running   773        2.8 s       131
+  w7      running   774        2.8 s       131
+  w8      running   771        2.8 s       131
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  42.8 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2718
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2718
+  node3  linux-078  follower  2      2718
+  node4  linux-079  LEADER *  2      2719
+
+  jobs: pending=113 leased=6 done=781 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   782        2.8 s       82
+  w4      running   787        2.9 s       133
+  w5      running   784        2.8 s       133
+  w6      running   785        2.8 s       133
+  w7      running   786        2.8 s       133
+  w8      running   783        2.8 s       133
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  43.4 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2745
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2745
+  node3  linux-078  follower  2      2745
+  node4  linux-079  LEADER *  2      2746
+
+  jobs: pending=101 leased=6 done=793 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   794        2.8 s       84
+  w4      running   799        2.9 s       135
+  w5      running   796        2.9 s       135
+  w6      running   797        2.9 s       135
+  w7      running   798        2.9 s       135
+  w8      running   795        2.8 s       135
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  44.0 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2772
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2772
+  node3  linux-078  follower  2      2772
+  node4  linux-079  LEADER *  2      2773
+
+  jobs: pending=89 leased=6 done=805 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   806        2.8 s       86
+  w4      running   811        3.0 s       137
+  w5      running   808        2.9 s       137
+  w6      running   809        2.9 s       137
+  w7      running   810        2.9 s       137
+  w8      running   807        2.9 s       137
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  44.6 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2799
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2799
+  node3  linux-078  follower  2      2799
+  node4  linux-079  LEADER *  2      2801
+
+  jobs: pending=78 leased=5 done=817 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   818        2.8 s       88
+  w4      running   823        2.9 s       139
+  w5      running   820        2.9 s       139
+  w6      running   821        2.9 s       139
+  w7      running   822        2.9 s       139
+  w8      running   819        2.9 s       139
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  45.3 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2827
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2827
+  node3  linux-078  follower  2      2827
+  node4  linux-079  LEADER *  2      2828
+
+  jobs: pending=65 leased=6 done=829 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   830        2.9 s       90
+  w4      running   835        3.0 s       141
+  w5      running   832        2.9 s       141
+  w6      running   833        2.9 s       141
+  w7      running   834        2.9 s       141
+  w8      running   831        2.9 s       141
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  45.9 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2854
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2854
+  node3  linux-078  follower  2      2854
+  node4  linux-079  LEADER *  2      2855
+
+  jobs: pending=54 leased=6 done=840 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   842        2.8 s       92
+  w4      running   847        2.9 s       143
+  w5      running   844        2.9 s       143
+  w6      running   845        2.9 s       143
+  w7      running   846        2.9 s       143
+  w8      running   843        2.9 s       143
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  46.5 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2881
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2881
+  node3  linux-078  follower  2      2881
+  node4  linux-079  LEADER *  2      2882
+
+  jobs: pending=41 leased=6 done=853 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   854        2.9 s       94
+  w4      running   859        3.0 s       145
+  w5      running   856        2.9 s       145
+  w6      running   857        2.9 s       145
+  w7      running   858        2.9 s       145
+  w8      running   855        2.9 s       145
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  47.1 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2908
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2909
+  node3  linux-078  follower  2      2909
+  node4  linux-079  LEADER *  2      2910
+
+  jobs: pending=30 leased=6 done=864 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   866        2.9 s       96
+  w4      running   871        3.0 s       147
+  w5      running   868        2.9 s       147
+  w6      running   869        2.9 s       147
+  w7      running   870        2.9 s       147
+  w8      running   867        2.9 s       147
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  47.8 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2936
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2936
+  node3  linux-078  follower  2      2937
+  node4  linux-079  LEADER *  2      2937
+
+  jobs: pending=18 leased=6 done=876 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   878        2.8 s       98
+  w4      running   883        2.9 s       149
+  w5      running   880        2.9 s       149
+  w6      running   881        2.9 s       149
+  w7      running   882        2.9 s       149
+  w8      running   879        2.9 s       149
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  48.5 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2963
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2963
+  node3  linux-078  follower  2      2963
+  node4  linux-079  LEADER *  2      2964
+
+  jobs: pending=5 leased=6 done=889 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   890        2.9 s       100
+  w4      running   895        3.0 s       151
+  w5      running   892        2.9 s       151
+  w6      running   893        2.9 s       151
+  w7      running   894        2.9 s       151
+  w8      running   891        2.9 s       151
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+RaftQueue live demo  |  900 jobs x 300 ms, 8 workers, 5 Raft nodes  |  t =  49.1 s
+
+  NODE   HOST       ROLE      TERM   COMMIT
+  node0  linux-075  follower  2      2990
+  node1  linux-076  DOWN     
+  node2  linux-077  follower  2      2990
+  node3  linux-078  follower  2      2991
+  node4  linux-079  LEADER *  2      2993
+
+  jobs: pending=0 leased=0 done=900 dup=1
+
+  WORKER  STATE     HOLDS JOB  LEASE LEFT  DONE
+  w1      KILLED    -          -           17
+  w2      KILLED    -          -           17
+  w3      running   -          -           102
+  w4      running   -          -           152
+  w5      running   -          -           153
+  w6      running   -          -           153
+  w7      running   -          -           153
+  w8      running   -          -           153
+
+  >>> t=5.4s  kill -9 workers 1 and 2 (their leases expire after 3 s)
+  >>> t=12.2s  pause worker 3 (SIGSTOP)
+  >>> t=20.2s  kill -9 the Raft leader (node1)
+  >>> new leader node4, seen 485 ms after the kill (upper bound: the screen refreshes every ~0.5 s)
+  >>> t=28.4s  resume worker 3 (it reports a job someone else finished)
+
+  PER WORKER    OK   DUP  LOST
+  w1            17     0     0   killed at t=5 s
+  w2            17     0     0   killed at t=5 s
+  w3           102     1     0   paused t=12..28 s
+  w4           152     0     0   
+  w5           153     0     0   
+  w6           153     0     0   
+  w7           153     0     0   
+  w8           153     0     0   
+
+  RESULT: 900/900 jobs accepted exactly once; duplicates accepted: 0; late results answered DUP: 1
+  Leader failover: new leader seen 485 ms after kill -9 (upper bound, refresh-limited)
