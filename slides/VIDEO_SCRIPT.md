@@ -7,11 +7,11 @@ How to use: read the **Say** text aloud, do the **Do** step. Rehearse once with 
 | 1 | Intro: problem + goals | 188 | 1:27 | | |
 | 2 | Design: two layers | 213 | 1:38 | | |
 | 3 | Assumptions | 103 | 0:48 | | |
-| 4 | Demo slide, then TERMINAL | 246 | 1:53 (slide + max(60 s run, live talk)) | | |
+| 4 | Demo slide, then TERMINAL | 117 | 1:51 (slide + max(60 s run, live talk)) | | |
 | 5 | Results 1: correctness under failures | 154 | 1:11 | | |
 | 6 | Results 2: speed and its limits | 144 | 1:06 | | |
 | 7 | Wrap-up | 141 | 1:05 | | |
-| | **Total** | | **9:08** | | |
+| | **Total** | | **9:06** | | |
 
 Before recording: `ssh linux-080`, `cd ~/cs6650-raft-kv`, `scripts/khoury/kh.sh check` (all ok-build), then type `scripts/khoury/demo.sh` without pressing Enter. Make the terminal font large (≥ 18 pt) and tall enough for about 30 lines, so the node table, the worker table and the fault lines all fit without scrolling.
 
@@ -45,7 +45,7 @@ One more thing: whose clock decides when three seconds is up? The leader's. It w
 
 And in the demo, I'll break the system within those limits.
 
-## 4. Demo slide, then TERMINAL  (~1:53)
+## 4. Demo slide, then TERMINAL  (~1:51)
 
 **Do:** Walk the four steps on the slide (predict), then Alt+Tab to the terminal on linux-080. Type `hostname` + Enter, then press Enter on scripts/khoury/demo.sh (already typed). From then on just read the bold >> SAY line each time a new one appears: its numbers are the real ones from this run, and each line only appears once the effect has actually happened. When the last SAY prints, Alt+Tab back to the deck.
 
@@ -55,7 +55,7 @@ At five seconds, we kill workers one and two. Their leases should run out, and t
 
 So let's see if that actually happens.
 
-[After hostname:] I'm on a Khoury lab machine. [Press Enter. Then read each bold SAY line; the lines below are an example run, your numbers will differ.] Top: the five Raft nodes, on linux-075 to linux-079. Middle: the job counters. Bottom: one row per worker, with its job and lease time left. Workers 1 and 2 are killed. They still hold jobs 137 and 138. Watch the lease count down. Leases ran out. Job 137 went to w3, job 138 went to w4. Worker 3 is paused, holding job 263. Its lease ran out too. Job 263 went to w6. Now we kill the leader, node1. New leader: node2, term 2, about 311 ms after the kill. And done keeps going up. Worker 3 wakes up, and reports job 263. dup is now 1: its late result was rejected. And the last line: 900 out of 900 jobs, accepted exactly once. So that's everything we predicted.
+[After hostname:] I'm on a Khoury lab machine. [Press Enter. Then read each bold SAY line on the terminal as it appears. Point at the JOB MOVES column when a job moves.]
 
 ## 5. Results 1: correctness under failures  (~1:11)
 

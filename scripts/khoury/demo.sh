@@ -15,6 +15,8 @@ whost() { echo "${WH[$(( ($1 - 1) % 3 ))]}"; }
 wsig() { bash $KH on "$(whost $2)" "kill $1 \$(cat $WDIR/worker_$2.pid)" >/dev/null 2>&1; }
 now_ms() { echo $(( $(date +%s%N) / 1000000 )); }
 SAYS=()
+MV=()
+NOTE=()   # per worker: where its lost job went / which job it took over
 WST=(- running running running running running running running running)   # set by this script
 
 leader_id() {
@@ -39,13 +41,13 @@ screen() {
         printf '  %-6s %-10s %-9s %-6s %s\n' "node$id" "${NODE_HOSTS[$id]}" "$role" "$term" "$commit"
     done < $C
     printf '\n  jobs: %s\n\n' "$stats"
-    printf '  %-7s %-9s %-10s %-11s %s\n' WORKER STATE "HOLDS JOB" "LEASE LEFT" DONE
+    printf '  %-7s %-9s %-10s %-11s %-6s %s\n' WORKER STATE "HOLDS JOB" "LEASE LEFT" DONE "JOB MOVES"
     for ((k = 1; k <= 8; k++)); do
         local e job until nd left
         e=$(tr ' ' '\n' <<<"$wk" | sed -n "s/^w$k=//p"); IFS=, read -r job until nd <<<"$e"
         if [[ -z $job || $job == - ]]; then job=-; left=-
         else left=$(awk -v u="$until" -v n="$now" 'BEGIN { d = (u - n) / 1000; if (d < 0) d = 0; printf "%.1f s", d }'); fi
-        printf '  %-7s %-9s %-10s %-11s %s\n' "w$k" "${WST[$k]}" "$job" "$left" "${nd:-0}"
+        printf '  %-7s %-9s %-10s %-11s %-6s %s\n' "w$k" "${WST[$k]}" "$job" "$left" "${nd:-0}" "${NOTE[$k]}"
     done
     printf '\n'
     local n=${#SAYS[@]} i
@@ -105,11 +107,21 @@ while :; do
     # captions that appear only once the predicted effect is actually seen
     if (( step >= 1 && obsA == 0 )); then
         msg=""; all=1
-        for j in "${J12[@]}"; do [[ $j == - ]] && continue; m=$(moved "$j" w1 w2) || { all=0; break; }; msg+="${msg:+, }job $j went to $m"; done
+        for i in 0 1; do
+            j=${J12[$i]}; [[ $j == - ]] && continue
+            if [[ -z ${MV[$i]} ]]; then
+                m=$(moved "$j" w1 w2) || { all=0; continue; }
+                MV[$i]=$m; n=${m#w}; NOTE[$((i + 1))]="job $j -> $m"; NOTE[$n]="${NOTE[$n]:+${NOTE[$n]}, }took job $j from w$((i + 1))"
+            fi
+            msg+="${msg:+, }job $j went to ${MV[$i]}"
+        done
         (( all )) && { say "Leases ran out. ${msg^}."; obsA=1; }
     fi
     if (( step >= 2 && obsB == 0 )); then
-        m=$(moved "$J3" w3) && { say "Its lease ran out too. Job ${J3} went to ${m}."; obsB=1; }
+        if m=$(moved "$J3" w3); then
+            n=${m#w}; NOTE[3]="${NOTE[3]:+${NOTE[3]}, }job $J3 -> $m"; NOTE[$n]="${NOTE[$n]:+${NOTE[$n]}, }took job $J3 from w3"
+            say "Its lease ran out too. Job ${J3} went to ${m}."; obsB=1
+        fi
     fi
     screen "$(awk -v t="$t" 'BEGIN { print t / 1000 }')" "$stats" "$wk"
     if [[ -n $KILL_T && -z $FAIL_MS && -n $CUR_LEADER && $CUR_LEADER != "$L" ]]; then
